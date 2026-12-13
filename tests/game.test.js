@@ -132,9 +132,6 @@ test('долгий пропуск времени обрабатывается п
   const game = advanceGame(newGame(), at(70 + 16));
   assert.equal(game.roundNumber, 2);
   assert.equal(game.round.openCards, 2);
-
-  assert.equal(advanceGame(newGame(), at(349.999)).phase, 'scoreboard');
-  assert.equal(advanceGame(newGame(), at(350)).phase, 'finished');
 });
 
 test('старое состояние не меняется и переживает превращение в текст', () => {

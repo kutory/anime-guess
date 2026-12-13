@@ -14,4 +14,12 @@ export const classicRules = {
   defaultRounds: 10,
   revealMs: 5_000, // показ ответа после раунда
   scoreboardMs: 5_000, // таблица очков после ответа
+  // AFK: после скольких пропусков подряд предупредить и после скольких убрать.
+  // Зависит от числа раундов в игре.
+  afkByRounds: {
+    5: { warnAt: 2, removeAt: 3 },
+    10: { warnAt: 3, removeAt: 5 },
+    15: { warnAt: 3, removeAt: 5 },
+  },
+  afkPoints: -1, // за каждый пропуск после предупреждения
 };
