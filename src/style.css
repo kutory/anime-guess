@@ -17,6 +17,10 @@
   --color-input-border: #5aa9e6;
   --color-option-selected: #2c3a4d;
 
+  --color-microphone-on: #e5484d;
+  --color-microphone-on-text: #ffffff;
+  --color-microphone-disabled: #4d5467;
+
   /* Цвет уровня: заголовок карточки и рамка */
   --color-hard: #f07178;
   --color-medium: #f2b05e;
@@ -177,12 +181,52 @@ h2 {
 .answer {
   width: 100%;
   max-width: 640px;
-  height: 236px;
+  height: 262px;
   margin: 0 auto;
 }
 
+.answer-row {
+  display: flex;
+  gap: 8px;
+}
+
+.answer-microphone {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 2px solid var(--color-card-border);
+  border-radius: 10px;
+  background: var(--color-input);
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.answer-microphone.is-on {
+  border-color: var(--color-microphone-on);
+  background: var(--color-microphone-on);
+  color: var(--color-microphone-on-text);
+}
+
+.answer-microphone:disabled {
+  color: var(--color-microphone-disabled);
+  cursor: not-allowed;
+}
+
+.answer-note {
+  height: 20px;
+  margin-top: 6px;
+  color: var(--color-text-muted);
+  font-size: 0.85rem;
+  line-height: 20px;
+  text-align: right;
+}
+
 .answer-input {
-  width: 100%;
+  flex: 1;
+  min-width: 0;
   height: 48px;
   padding: 0 14px;
   border: 2px solid var(--color-input-border);

@@ -1,4 +1,23 @@
-// Поле ответа со списком подсказок под ним.
+import { createVoice } from './voice.js';
+
+// Подпись под полем для каждого состояния микрофона.
+const VOICE_NOTES = {
+  unsupported: 'Голосовой ввод в этом браузере не работает',
+  off: 'Микрофон выключен',
+  on: 'Микрофон включён, говорите название',
+  denied: 'Нет доступа к микрофону. Разрешите его в настройках браузера',
+  noMic: 'Микрофон не найден',
+  failed: 'Распознать речь не получилось. Введите название вручную',
+};
+
+const MICROPHONE_ICON = `
+  <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor"
+       stroke-width="2" stroke-linecap="round" aria-hidden="true">
+    <rect x="9" y="3" width="6" height="11" rx="3" />
+    <path d="M5 11a7 7 0 0 0 14 0M12 18v3" />
+  </svg>`;
+
+// Поле ответа с кнопкой микрофона и списком подсказок под ним.
 // search(текст) возвращает список аниме, onAnswer(id) вызывается при выборе варианта.
 export function createAnswerBox({ search, onAnswer }) {
   const node = document.createElement('div');
@@ -24,7 +43,40 @@ export function createAnswerBox({ search, onAnswer }) {
   const empty = document.createElement('p');
   empty.className = 'answer-empty';
   empty.textContent = 'Ничего не найдено';
-  node.append(input, list, empty);
+
+  const microphone = document.createElement('button');
+  microphone.className = 'answer-microphone';
+  microphone.type = 'button';
+  microphone.tabIndex = -1; // с клавиатуры не выбирается: только мышка
+  microphone.innerHTML = MICROPHONE_ICON;
+  const note = document.createElement('p');
+  note.className = 'answer-note';
+
+  const row = document.createElement('div');
+  row.className = 'answer-row';
+  row.append(input, microphone);
+  node.append(row, note, list, empty);
+
+  const voice = createVoice({
+    Recognition: window.SpeechRecognition ?? window.webkitSpeechRecognition,
+    onText(text) {
+      input.value = text;
+      update();
+    },
+    onChange(state) {
+      microphone.disabled = state === 'unsupported';
+      microphone.classList.toggle('is-on', state === 'on');
+      microphone.setAttribute('aria-pressed', String(state === 'on'));
+      microphone.setAttribute('aria-label', state === 'on' ? 'Выключить микрофон' : 'Включить микрофон');
+      note.textContent = VOICE_NOTES[state];
+    },
+  });
+  // Щелчок по кнопке не должен забирать курсор из поля.
+  microphone.addEventListener('mousedown', (event) => event.preventDefault());
+  microphone.addEventListener('click', (event) => {
+    // detail = 0 значит, что «щелчок» пришёл с клавиатуры, а не от мышки.
+    if (event.detail > 0) voice.toggle();
+  });
 
   let found = [];
   let selected = 0;
@@ -93,6 +145,7 @@ export function createAnswerBox({ search, onAnswer }) {
       update();
       if (open) input.focus();
       else input.blur();
+      voice.setActive(open);
     },
   };
 }
