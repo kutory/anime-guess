@@ -27,10 +27,15 @@ test('не берём персонажей, чьё имя подсказывае
 test('гости из других аниме не подходят, свои персонажи подходят', () => {
   const own = new Set([1, 2]);
   const guest = person('Yukari Yukino', 400);
-  assert.equal(isGuest(guest, [{ malId: 1, role: 'SUPPORTING' }, { malId: 9, role: 'MAIN' }], own), true);
-  assert.equal(isGuest(guest, [{ malId: 9, role: 'SUPPORTING' }, { malId: 1, role: 'SUPPORTING' }], own), true);
-  assert.equal(isGuest(guest, [{ malId: 1, role: 'SUPPORTING' }, { malId: 2, role: 'MAIN' }], own), false);
-  assert.equal(isGuest(person('Hero', 400, 'MAIN'), [{ malId: 9, role: 'MAIN' }], own), false);
+  const at = (malId, role, date) => ({ malId, role, date });
+  // Раньше была главной в другом аниме.
+  assert.equal(isGuest(guest, [at(1, 'SUPPORTING', 201608), at(9, 'MAIN', 201305)], own), true);
+  // Другое аниме известнее.
+  assert.equal(isGuest(guest, [at(9, 'SUPPORTING', 201305), at(1, 'SUPPORTING', 201608)], own), true);
+  // Кроссовер вышел позже.
+  assert.equal(isGuest(guest, [at(1, 'SUPPORTING', 201701), at(9, 'MAIN', 201904)], own), false);
+  assert.equal(isGuest(guest, [at(1, 'SUPPORTING', 201608), at(2, 'MAIN', 201305)], own), false);
+  assert.equal(isGuest(person('Hero', 400, 'MAIN'), [at(9, 'MAIN', 201305)], own), false);
 });
 
 test('персонажи раскладываются от редкого к самому известному', () => {
@@ -45,7 +50,7 @@ test('персонажи раскладываются от редкого к с�
   assert.equal(picked.hard.name, 'Neighbour');
 });
 
-test('super easy всегда главный герой, hard - второго плана, если такой есть', () => {
+test('super easy - главный герой, даже если есть персонаж известнее, hard - второго плана, если такой есть', () => {
   const cast = [person('Star', 5000), person('Hero', 1000, 'MAIN'), person('Old', 200), person('Twin', 100, 'MAIN')];
   const picked = pickCharacters([...cast, person('Cook', 90)]);
   assert.equal(picked.superEasy.name, 'Hero');
@@ -56,7 +61,11 @@ test('super easy всегда главный герой, hard - второго �
 
 test('если персонажей не хватает, аниме не подходит', () => {
   assert.equal(pickCharacters([person('A', 100, 'MAIN'), person('B', 50), person('C', 30)]), null);
-  assert.equal(pickCharacters([person('A', 100), person('B', 50), person('C', 30), person('D', 25)]), null);
+});
+
+test('если главных показывать нельзя, super easy - самый известный второго плана', () => {
+  const picked = pickCharacters([person('D', 25), person('A', 900), person('C', 90), person('B', 300)]);
+  assert.deepEqual(Object.values(picked).map(({ name }) => name), ['D', 'C', 'B', 'A']);
 });
 
 test('русское имя находится при другом порядке слов и написании', () => {

@@ -222,14 +222,18 @@ async function loadAppearances(characterIds) {
   const { Page } = await request(
     'anilist',
     `query ($ids: [Int]) { Page(perPage: ${PAGE}) { characters(id_in: $ids) {
-      id media(type: ANIME, sort: POPULARITY_DESC, perPage: 10) { edges { characterRole node { idMal } } }
+      id media(type: ANIME, sort: POPULARITY_DESC, perPage: 10) { edges { characterRole node { idMal startDate { year month } } } }
     } } }`,
     { ids: characterIds },
   );
   return new Map(
     Page.characters.map(({ id, media }) => [
       id,
-      media.edges.map(({ characterRole, node }) => ({ malId: node.idMal, role: characterRole })),
+      media.edges.map(({ characterRole, node: { idMal, startDate } }) => ({
+        malId: idMal,
+        role: characterRole,
+        date: startDate.year ? startDate.year * 100 + (startDate.month ?? 0) : Infinity,
+      })),
     ]),
   );
 }

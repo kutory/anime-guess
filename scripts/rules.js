@@ -35,22 +35,24 @@ function hintsAtTitle(name, titles) {
     );
 }
 
-// Гость из другого аниме: здесь не главный, а там главный, либо там он известнее.
-// appearances - аниме с этим персонажем от популярных к редким: [{ malId, role }].
+// Гость из другого аниме: там он известнее либо был главным ещё раньше, чем
+// появился здесь. Более поздние кроссоверы (Isekai Quartet) гостем не делают.
+// appearances - аниме с этим персонажем от популярных к редким:
+// [{ malId, role, date }], date - год и месяц выхода числом, например 201307.
 export function isGuest(character, appearances, franchiseIds) {
-  if (character.role === 'MAIN') return false;
-  const outside = (item) => !franchiseIds.has(item.malId);
-  return (
-    (appearances.length > 0 && outside(appearances[0])) ||
-    appearances.some((item) => outside(item) && item.role === 'MAIN')
-  );
+  if (character.role === 'MAIN' || appearances.length === 0) return false;
+  const isOwn = ({ malId }) => franchiseIds.has(malId);
+  if (!isOwn(appearances[0])) return true;
+  const firstOwnDate = Math.min(...appearances.filter(isOwn).map(({ date }) => date));
+  return appearances.some((item) => !isOwn(item) && item.role === 'MAIN' && item.date < firstOwnDate);
 }
 
 // Выбирает четырёх персонажей или возвращает null, если подходящих не хватает.
 export function pickCharacters(characters) {
   const byFame = [...characters].sort((a, b) => b.fans - a.fans);
-  const superEasy = byFame.find(({ role }) => role === 'MAIN');
-  if (!superEasy) return null;
+  if (byFame.length < 4) return null;
+  // Если имена всех главных подсказывают название, берём самого известного из остальных.
+  const superEasy = byFame.find(({ role }) => role === 'MAIN') ?? byFame[0];
 
   const rest = byFame.filter((character) => character !== superEasy);
   const supporting = rest.filter(({ role }) => role !== 'MAIN');
