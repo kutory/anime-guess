@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createSearch } from '../src/game/search.js';
 
-const { anime } = JSON.parse(readFileSync(new URL('../public/data/anime.json', import.meta.url), 'utf8'));
+const { anime } = JSON.parse(readFileSync(new URL('./fixtures/anime.json', import.meta.url), 'utf8'));
 const search = createSearch(anime);
 const best = (text) => search(text)[0]?.titles.ru;
 

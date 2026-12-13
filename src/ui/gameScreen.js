@@ -48,8 +48,14 @@ export function createGameScreen(root, { rules, players, playerNames, search, on
 
   root.replaceChildren(header, afkWarning, grid, scoreboard, reveal, status, answerBox.node);
 
+  let preloaded; // аниме, картинки которого уже загружаются
+
   return function render(game, anime, now) {
     const { round } = game;
+    if (anime !== preloaded) {
+      preloaded = anime;
+      preloadPictures(anime);
+    }
     setText(roundLabel, roundText(game));
 
     const msLeft = cardMsLeft(round, now);
@@ -111,19 +117,28 @@ function createCard({ id, points }) {
       shownWithName = withName;
       node.classList.toggle('is-open', character !== null);
       body.replaceChildren(character ? createPicture(character) : element('span', 'card-closed', '?'));
-      // На заглушке имя написано и так.
-      if (withName && character?.image) body.append(element('span', 'card-name', characterName(character)));
+      if (withName && character) body.append(element('span', 'card-name', characterName(character)));
     },
   };
 }
 
-// Картинка персонажа, а если её нет, цветная заглушка с именем.
+// Картинка персонажа без имени: имя появляется только при показе ответа.
+// Если картинки нет или она не загрузилась, остаётся цветная заглушка.
 function createPicture(character) {
-  if (!character.image) return element('span', 'card-placeholder', characterName(character));
+  const placeholder = element('span', 'card-placeholder', 'Нет картинки');
+  if (!character.image) return placeholder;
   const image = element('img', 'card-image');
   image.src = character.image;
   image.alt = ''; // имя в описании было бы подсказкой
+  image.addEventListener('error', () => image.replaceWith(placeholder));
   return image;
+}
+
+// Загружает картинки раунда заранее, чтобы карточки открывались без задержки.
+function preloadPictures(anime) {
+  for (const { image } of Object.values(anime.characters)) {
+    if (image) new Image().src = image;
+  }
 }
 
 function cardMsLeft(round, now) {

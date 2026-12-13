@@ -54,7 +54,7 @@ function prepareName(name) {
 }
 
 // «Ван-Пис!» -> ['ван', 'пис']. Регистр, знаки, ё/е и чёрточки над буквами не важны.
-function toWords(text) {
+export function toWords(text) {
   return text
     .toLowerCase()
     .normalize('NFD')

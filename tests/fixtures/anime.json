@@ -1,0 +1,80 @@
+{
+  "formatVersion": 1,
+  "anime": [
+    {
+      "id": 16498,
+      "titles": {
+        "ru": "Атака титанов",
+        "en": "Attack on Titan",
+        "romaji": "Shingeki no Kyojin"
+      },
+      "aliases": ["AoT", "SnK", "Атака гигантов", "Вторжение титанов", "Вторжение гигантов"],
+      "characters": {
+        "hard": { "name": { "ru": "Ханнес", "en": "Hannes" }, "image": null },
+        "medium": { "name": { "ru": "Саша Браус", "en": "Sasha Blouse" }, "image": null },
+        "easy": { "name": { "ru": "Леви Аккерман", "en": "Levi Ackerman" }, "image": null },
+        "superEasy": { "name": { "ru": "Эрен Йегер", "en": "Eren Yeager" }, "image": null }
+      }
+    },
+    {
+      "id": 21,
+      "titles": {
+        "ru": "Ван-Пис",
+        "en": "One Piece",
+        "romaji": "One Piece"
+      },
+      "aliases": ["OP", "Ванпис", "Ван Пис", "Большой куш"],
+      "characters": {
+        "hard": { "name": { "ru": "Перона", "en": "Perona" }, "image": null },
+        "medium": { "name": { "ru": "Шанкс", "en": "Shanks" }, "image": null },
+        "easy": { "name": { "ru": "Ророноа Зоро", "en": "Roronoa Zoro" }, "image": null },
+        "superEasy": { "name": { "ru": "Монки Д. Луффи", "en": "Monkey D. Luffy" }, "image": null }
+      }
+    },
+    {
+      "id": 20,
+      "titles": {
+        "ru": "Наруто",
+        "en": "Naruto",
+        "romaji": "Naruto"
+      },
+      "aliases": [],
+      "characters": {
+        "hard": { "name": { "ru": "Хаку", "en": "Haku" }, "image": null },
+        "medium": { "name": { "ru": "Рок Ли", "en": "Rock Lee" }, "image": null },
+        "easy": { "name": { "ru": "Какаши Хатаке", "en": "Kakashi Hatake" }, "image": null },
+        "superEasy": { "name": { "ru": "Наруто Узумаки", "en": "Naruto Uzumaki" }, "image": null }
+      }
+    },
+    {
+      "id": 1535,
+      "titles": {
+        "ru": "Тетрадь смерти",
+        "en": "Death Note",
+        "romaji": "Death Note"
+      },
+      "aliases": ["DN", "Дес Нот", "Записная книжка смерти"],
+      "characters": {
+        "hard": { "name": { "ru": "Наоми Мисора", "en": "Naomi Misora" }, "image": null },
+        "medium": { "name": { "ru": "Миса Аманэ", "en": "Misa Amane" }, "image": null },
+        "easy": { "name": { "ru": "Эл", "en": "L" }, "image": null },
+        "superEasy": { "name": { "ru": "Лайт Ягами", "en": "Light Yagami" }, "image": null }
+      }
+    },
+    {
+      "id": 5114,
+      "titles": {
+        "ru": "Стальной алхимик: Братство",
+        "en": "Fullmetal Alchemist: Brotherhood",
+        "romaji": "Hagane no Renkinjutsushi: Fullmetal Alchemist"
+      },
+      "aliases": ["FMA", "FMAB", "Hagaren", "Стальной алхимик", "Цельнометаллический алхимик"],
+      "characters": {
+        "hard": { "name": { "ru": "Мария Росс", "en": "Maria Ross" }, "image": null },
+        "medium": { "name": { "ru": "Уинри Рокбелл", "en": "Winry Rockbell" }, "image": null },
+        "easy": { "name": { "ru": "Рой Мустанг", "en": "Roy Mustang" }, "image": null },
+        "superEasy": { "name": { "ru": "Эдвард Элрик", "en": "Edward Elric" }, "image": null }
+      }
+    }
+  ]
+}
