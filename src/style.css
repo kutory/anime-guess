@@ -1,0 +1,22 @@
+/* Все цвета игры лежат здесь. Чтобы сменить тему, меняйте только этот блок. */
+:root {
+  color-scheme: dark;
+  --color-bg: #14161c;
+  --color-text: #e8eaf0;
+  --color-text-muted: #9aa1b2;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: 'Segoe UI', system-ui, sans-serif;
+  text-align: center;
+}
+
+p {
+  color: var(--color-text-muted);
+}
