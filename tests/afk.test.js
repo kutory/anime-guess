@@ -177,8 +177,14 @@ test('кого убрали раньше, тот не побеждает, ког
   assert.deepEqual(game.leaderIds, ['anna']);
 });
 
-test('никто ни разу не нажал: игроки полностью равны', () => {
-  const game = playRounds(newGame(5), 3);
-  assert.equal(game.phase, 'finished');
-  assert.deepEqual(game.leaderIds, ['anna', 'boris', 'vera']);
+test('никто ни разу не нажал: победителя выбирает жребий, и он всегда один', () => {
+  const winners = new Set();
+  for (let i = 0; i < 200; i += 1) {
+    const game = playRounds(newGame(5), 3);
+    assert.equal(game.phase, 'finished');
+    assert.equal(game.leaderIds.length, 1);
+    assert.equal(game.leaderIds[0], game.lotOrder[0]);
+    winners.add(game.leaderIds[0]);
+  }
+  assert.equal(winners.size, 3); // победить может каждый
 });

@@ -37,6 +37,9 @@ export function createGame({ rules, animeIds, playerIds, totalRounds = rules.def
     // Когда игрок последний раз получил или потерял очки за ответ, то есть набрал
     // свою сумму. Штрафы за AFK сюда не входят. Кто не отвечал - начало игры.
     scoredAt: Object.fromEntries(playerIds.map((id) => [id, now])),
+    // Жребий на случай полного равенства: побеждает тот, кто стоит раньше. Тянется
+    // в начале игры, чтобы в онлайне у всех игроков получился один победитель.
+    lotOrder: shuffle(playerIds, random),
     leaderIds: null, // у кого больше всех очков в конце; при ничьей их несколько
   };
 }
@@ -169,10 +172,12 @@ function findLeaders(game, ids) {
 }
 
 // Очков поровну: побеждает тот, у кого меньше ошибок, затем кто раньше набрал сумму.
-// Несколько игроков останутся, только если никто из них ни разу не отвечал.
+// Если равно и это (никто из них ни разу не отвечал), решает жребий.
+// Возвращает список из одного игрока.
 function breakTie(game, ids) {
   const fewestMistakes = keepLowest(ids, (id) => game.mistakes[id]);
-  return keepLowest(fewestMistakes, (id) => game.scoredAt[id]);
+  const earliest = keepLowest(fewestMistakes, (id) => game.scoredAt[id]);
+  return keepLowest(earliest, (id) => game.lotOrder.indexOf(id));
 }
 
 function keepLowest(ids, valueOf) {
