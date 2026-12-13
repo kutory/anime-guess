@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  cleanTitle, collectAliases, continuesTitle, findConnected, findRussianName, isGuest, isUsable, pickCharacters,
+  cleanTitle, collectAliases, continuesTitle, findConnected, findRussianName,
+  findSimilarRussianName, isGuest, isUsable, pickCharacters,
 } from '../scripts/rules.js';
 import { createSearch } from '../src/game/search.js';
 
@@ -70,6 +71,18 @@ test('русское имя находится при другом порядк�
   assert.equal(findRussianName(['Satoru Fujinuma'], list), null); // совпало только имя
 });
 
+test('похожее русское имя: без фамилии или с разницей в одну букву', () => {
+  const list = [
+    { name: 'Thorfinn', russian: 'Торфинн' },
+    { name: 'Ebisu', russian: 'Эбису' },
+    { name: 'Catarina Claes', russian: 'Катарина Клаес' },
+    { name: 'Keith Claes', russian: 'Кит Клаес' },
+  ];
+  assert.equal(findSimilarRussianName('Thorfinn Karlsefni', list), 'Торфинн');
+  assert.equal(findSimilarRussianName('Katarina Claes', list), 'Катарина Клаес');
+  assert.equal(findSimilarRussianName('Kofuku Ebisu', list), null); // совпала фамилия, человек другой
+});
+
 test('части франшизы: сюжетные связи считаются, общие гости нет', () => {
   const media = [
     { idMal: 1, relations: [{ type: 'SEQUEL', malId: 2 }, { type: 'OTHER', malId: 4 }] },
@@ -84,6 +97,7 @@ test('части франшизы: сюжетные связи считаютс�
 
 test('названия: без года, повторов и чужих алфавитов', () => {
   assert.equal(cleanTitle('Hunter x Hunter (2011)'), 'Hunter x Hunter');
+  assert.equal(cleanTitle('Little Witch Academia (TV)'), 'Little Witch Academia');
   assert.equal(cleanTitle(null), null);
   const titles = { ru: 'Наруто', en: 'Naruto', romaji: 'NARUTO' };
   assert.deepEqual(collectAliases(['Naruto', 'ナルト', 'Наруто 2', 'наруто-2', null, '!!!', 'НХ'], titles), ['Наруто 2', 'НХ']);

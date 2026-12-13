@@ -103,6 +103,34 @@ export function findRussianName(names, shikimoriCharacters) {
   return best;
 }
 
+// Менее строгий поиск, только среди персонажей этого же аниме: подходит имя без
+// фамилии (Thorfinn Karlsefni - Thorfinn) или разница в одну букву (Catarina - Katarina).
+export function findSimilarRussianName(name, shikimoriCharacters) {
+  const words = nameWords(name);
+  const known = shikimoriCharacters
+    .filter(({ russian }) => russian)
+    .map((character) => ({ russian: character.russian, words: nameWords(character.name) }));
+  const sameSpelling = (other) =>
+    words.length > 1 &&
+    other.length === words.length &&
+    words.every((word) => other.some((otherWord) => differsByOneLetter(word, otherWord)));
+  const found =
+    known.find((character) => sameSpelling(character.words)) ??
+    known.find((character) => character.words.length === 1 && character.words[0] === words[0]);
+  return found?.russian ?? null;
+}
+
+// Одинаковые слова или одна лишняя, пропущенная либо другая буква.
+function differsByOneLetter(a, b) {
+  if (a === b) return true;
+  if (Math.abs(a.length - b.length) > 1 || Math.min(a.length, b.length) < 4) return false;
+  let start = 0;
+  while (start < a.length && a[start] === b[start]) start += 1;
+  const restA = a.slice(start + (a.length >= b.length ? 1 : 0));
+  const restB = b.slice(start + (b.length >= a.length ? 1 : 0));
+  return restA === restB;
+}
+
 // Порядок имени и фамилии не важен, долгие гласные пишут по-разному (Gojou, Gojo).
 function nameWords(name) {
   return toWords(name)
@@ -144,9 +172,9 @@ export function continuesTitle(part, main) {
 
 // ---------- Названия ----------
 
-// Убирает год в конце: «Hunter x Hunter (2011)» -> «Hunter x Hunter».
+// Убирает пометки в конце: «Hunter x Hunter (2011)» -> «Hunter x Hunter», «JoJo (TV)» -> «JoJo».
 export function cleanTitle(title) {
-  return title?.replace(/\s*\(\d{4}\)\s*$/, '').trim() || null;
+  return title?.replace(/\s*\((?:\d{4}|TV)\)\s*$/, '').trim() || null;
 }
 
 // Собирает остальные названия: без повторов и только латиницей или кириллицей.

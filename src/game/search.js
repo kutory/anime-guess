@@ -5,20 +5,31 @@ const DEFAULT_LIMIT = 5;
 
 // Готовит базу к поиску. Вызывается один раз после загрузки.
 export function createSearch(animeList) {
-  const entries = animeList.map((anime) => ({
-    anime,
-    names: [...Object.values(anime.titles), ...anime.aliases].filter(Boolean).map(prepareName),
-  }));
+  const entries = animeList.map((anime) => {
+    const names = [...Object.values(anime.titles), ...anime.aliases].filter(Boolean).map(prepareName);
+    // Все названия с каждого слова: опечатки ищем и в середине названия.
+    return { anime, names, tails: [...new Set(names.flatMap(({ tails }) => tails))] };
+  });
 
   // Возвращает подходящие аниме, лучшие совпадения первыми.
   return function search(text, limit = DEFAULT_LIMIT) {
     const words = toWords(text);
     if (words.length === 0) return [];
-    return entries
-      .map(({ anime, names }) => ({
-        anime,
-        score: Math.min(...names.map((name) => matchScore(name, words))),
-      }))
+    const query = words.join('');
+    const scored = entries.map(({ anime, names, tails }) => ({
+      anime,
+      tails,
+      score: Math.min(...names.map((name) => matchScore(name, words, query))),
+    }));
+
+    // Искать опечатки долго, поэтому только если точных совпадений мало.
+    const allowed = allowedTypos(query);
+    if (allowed > 0 && scored.filter(({ score }) => score < Infinity).length < limit) {
+      for (const item of scored) {
+        if (item.score === Infinity) item.score = typoScore(item.tails, query, allowed);
+      }
+    }
+    return scored
       .filter(({ score }) => score < Infinity)
       .sort((a, b) => a.score - b.score)
       .slice(0, limit)
@@ -27,15 +38,22 @@ export function createSearch(animeList) {
 }
 
 // Чем меньше число, тем лучше совпадение. Infinity - не подходит.
-function matchScore(name, queryWords) {
-  const query = queryWords.join('');
+function matchScore(name, queryWords, query) {
   if (name.joined === query) return 0;
   if (name.joined.startsWith(query)) return 1;
   if (queryWords.every((part) => name.words.some((word) => word.startsWith(part)))) return 2;
   if (query.length >= 3 && name.joined.includes(query)) return 3;
+  return Infinity;
+}
 
-  const typos = Math.min(...name.tails.map((tail) => typosInStart(query, tail)));
-  return typos <= allowedTypos(query) ? 3 + typos : Infinity;
+// Совпадения с опечатками всегда хуже точных: от 4 и больше.
+function typoScore(tails, query, allowed) {
+  let best = Infinity;
+  for (const tail of tails) {
+    best = Math.min(best, typosInStart(query, tail.slice(0, query.length + allowed), allowed));
+    if (best === 1) break; // лучше уже не будет
+  }
+  return 3 + best;
 }
 
 // В коротких словах опечатки не прощаем, иначе подойдёт почти всё.
@@ -65,7 +83,8 @@ export function toWords(text) {
 
 // Сколько опечаток между query и началом target. Опечатка - лишняя, пропущенная
 // или не та буква, либо две соседние буквы, набранные в обратном порядке.
-function typosInStart(query, target) {
+// Если их больше allowed, возвращает Infinity.
+function typosInStart(query, target, allowed) {
   const rows = [Array.from({ length: target.length + 1 }, (_, j) => j)];
   for (let i = 1; i <= query.length; i += 1) {
     const row = [i];
@@ -76,6 +95,9 @@ function typosInStart(query, target) {
       if (swapped) row[j] = Math.min(row[j], rows[i - 2][j - 2] + 1);
     }
     rows.push(row);
+    // Обе последние строки уже хуже допустимого: дальше будет только больше.
+    if (Math.min(...row) > allowed && Math.min(...rows[i - 1]) > allowed) return Infinity;
   }
-  return Math.min(...rows[query.length]);
+  const typos = Math.min(...rows[query.length]);
+  return typos <= allowed ? typos : Infinity;
 }

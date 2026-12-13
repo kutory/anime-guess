@@ -11,7 +11,8 @@
 import { parseArgs } from 'node:util';
 import { clearProgress, loadProgress, saveProgress, writeSafely } from './progress.js';
 import {
-  cleanTitle, collectAliases, continuesTitle, findConnected, findRussianName, isGuest, isUsable, pickCharacters,
+  cleanTitle, collectAliases, continuesTitle, findConnected, findRussianName,
+  findSimilarRussianName, isGuest, isUsable, pickCharacters,
 } from './rules.js';
 import { createClient } from './sources.js';
 
@@ -118,7 +119,10 @@ async function buildEntry({ anilistId, malId, name, franchise }) {
   const shikimoriCharacters = await loadShikimoriCharacters(malId);
   const toCard = async ({ name, otherNames, image }) => ({
     name: {
-      ru: findRussianName([name, ...otherNames], shikimoriCharacters) ?? (await searchRussianName(name)),
+      ru:
+        findRussianName([name, ...otherNames], shikimoriCharacters) ??
+        findSimilarRussianName(name, shikimoriCharacters) ??
+        (await searchRussianName(name)),
       en: name,
     },
     image,
