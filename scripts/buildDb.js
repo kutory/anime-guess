@@ -4,15 +4,19 @@
 //   npm run db -- --count=20    - столько, сколько указано
 //   npm run db -- --fresh       - скачать всё заново, чтобы обновить базу
 //
+// Если сборку прервать, та же команда продолжит с того же места. Игра до конца
+// сборки работает на прежней базе.
+//
 // Результат: public/data/anime.json. Формат описан в GAME_DESIGN.md.
-import { mkdir, rename, writeFile } from 'node:fs/promises';
 import { parseArgs } from 'node:util';
+import { clearProgress, loadProgress, saveProgress, writeSafely } from './progress.js';
 import {
   cleanTitle, collectAliases, continuesTitle, findConnected, findRussianName, isGuest, isUsable, pickCharacters,
 } from './rules.js';
 import { createClient } from './sources.js';
 
 const OUTPUT = new URL('../public/data/anime.json', import.meta.url);
+const PROGRESS = new URL('../.cache/progress.json', import.meta.url);
 const PAGE = 50; // больше за один запрос сайты не отдают
 const SKIPPED_KINDS = new Set(['music', 'pv', 'cm']); // клипы и реклама
 
@@ -21,11 +25,14 @@ const { values: options } = parseArgs({
 });
 const count = Number(options.count);
 if (!Number.isInteger(count) || count < 1) throw new Error('--count должен быть целым числом больше нуля');
-const request = createClient({ fresh: options.fresh });
 
-const result = [];
-const skipped = [];
-const usedMalIds = new Set(); // все части уже просмотренных франшиз
+const progress = await loadProgress(PROGRESS, { count, fresh: options.fresh });
+const fresh = progress?.fresh ?? options.fresh;
+const request = createClient({ fresh });
+const result = progress?.result ?? [];
+const skipped = progress?.skipped ?? [];
+const usedMalIds = new Set(progress?.usedMalIds); // все части уже просмотренных франшиз
+if (progress) console.log(`Продолжаю прерванную сборку: уже готово ${result.length} из ${count}`);
 for (let page = 1; result.length < count; page += 1) {
   const { popular, isLastPage } = await loadPopular(page);
   for (const anime of popular) {
@@ -34,14 +41,16 @@ for (let page = 1; result.length < count; page += 1) {
     const entry = await buildEntry(anime);
     if (entry.problem) {
       skipped.push(`${anime.name}: ${entry.problem}`);
-      continue;
+    } else {
+      result.push(entry);
     }
-    result.push(entry);
-    console.log(`${result.length}/${count} ${entry.titles.ru ?? entry.titles.romaji}`);
+    await saveProgress(PROGRESS, { count, fresh, result, skipped, usedMalIds: [...usedMalIds] });
+    if (!entry.problem) console.log(`${result.length}/${count} ${entry.titles.ru ?? entry.titles.romaji}`);
   }
   if (isLastPage) break;
 }
 await save(result);
+await clearProgress(PROGRESS);
 console.log(`\nГотово: ${result.length} аниме в public/data/anime.json`);
 if (skipped.length > 0) console.log(`Пропущены:\n  ${skipped.join('\n  ')}`);
 
@@ -241,11 +250,7 @@ async function searchRussianName(name) {
 }
 
 // Одно аниме на строку: файл меньше, а в git видно, что именно изменилось.
-// Сначала пишем во временный файл, чтобы при сбое не испортить старую базу.
 async function save(anime) {
   const lines = anime.map((entry) => `    ${JSON.stringify(entry)}`).join(',\n');
-  const temporary = new URL('anime.json.tmp', OUTPUT);
-  await mkdir(new URL('.', OUTPUT), { recursive: true });
-  await writeFile(temporary, `{\n  "formatVersion": 1,\n  "anime": [\n${lines}\n  ]\n}\n`);
-  await rename(temporary, OUTPUT);
+  await writeSafely(OUTPUT, `{\n  "formatVersion": 1,\n  "anime": [\n${lines}\n  ]\n}\n`);
 }
