@@ -133,9 +133,52 @@ test('убранный игрок не попадает в лидеры', () => 
   assert.deepEqual(game.leaderIds, ['anna']);
 });
 
-test('если убрали сразу всех, игра заканчивается без лидера', () => {
-  const game = playRounds(newGame(5), 3);
+test('все AFK сразу: побеждает тот, у кого больше очков', () => {
+  let game = playRound(newGame(10), { right: 'boris' });
+  game = playRounds(game, 5);
   assert.equal(game.phase, 'finished');
   assert.deepEqual(game.playerIds, []);
-  assert.deepEqual(game.leaderIds, []);
+  assert.deepEqual(game.scores, { anna: -1, boris: 3, vera: -1 });
+  assert.deepEqual(game.leaderIds, ['boris']);
+});
+
+test('все AFK сразу, очков поровну: побеждает тот, у кого меньше ошибок', () => {
+  // Анна раньше набрала 3 очка, но с ошибкой; Борис набрал 3 без ошибок.
+  let game = playRound(newGame(10, ['anna', 'boris']), { wrong: ['anna'] });
+  game = playRound(game, { right: 'anna' });
+  game = advanceGame(game, game.round.finishedAt + 10_000);
+  const now = game.round.deadline + 1; // открыта вторая карточка, она стоит 3
+  game = pressGameBuzzer(game, 'boris', now);
+  game = submitGameAnswer(game, 'boris', game.round.animeId, now);
+  assert.deepEqual(game.scores, { anna: 3, boris: 3 });
+
+  game = playRounds(game, 5);
+  assert.deepEqual(game.mistakes, { anna: 1, boris: 0 });
+  assert.deepEqual(game.leaderIds, ['boris']);
+});
+
+test('все AFK сразу, очков и ошибок поровну: побеждает тот, кто набрал сумму раньше', () => {
+  for (const [first, second] of [['anna', 'boris'], ['boris', 'anna']]) {
+    let game = playRound(newGame(10, ['anna', 'boris']), { right: first });
+    game = playRound(game, { right: second });
+    game = playRounds(game, 5); // штраф за AFK обоим приходит в один момент
+    assert.deepEqual(game.scores, { anna: 3, boris: 3 });
+    assert.deepEqual(game.leaderIds, [first]);
+  }
+});
+
+test('кого убрали раньше, тот не побеждает, когда убирают остальных', () => {
+  let game = playRound(newGame(15), { right: 'vera' });
+  game = playRounds(game, 5, veraIdle);
+  game = playRound(game, { right: 'anna' });
+  game = playRounds(game, 5);
+  assert.deepEqual(game.removedIds, ['vera', 'anna', 'boris']);
+  assert.equal(game.scores.vera, 3);
+  assert.deepEqual(game.leaderIds, ['anna']);
+});
+
+test('никто ни разу не нажал: игроки полностью равны', () => {
+  const game = playRounds(newGame(5), 3);
+  assert.equal(game.phase, 'finished');
+  assert.deepEqual(game.leaderIds, ['anna', 'boris', 'vera']);
 });

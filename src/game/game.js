@@ -33,7 +33,11 @@ export function createGame({ rules, animeIds, playerIds, totalRounds = rules.def
     round: createRound({ rules, animeId: chosenIds[0], playerIds, now }),
     deadline: null, // когда закончится показ ответа или таблицы
     scores: Object.fromEntries(playerIds.map((id) => [id, 0])), // сумма за законченные раунды, вместе со штрафами за AFK
-    leaderIds: null, // у кого больше всех очков в конце; при ничьей их несколько, если убрали всех - пусто
+    mistakes: Object.fromEntries(playerIds.map((id) => [id, 0])), // ошибки за всю игру
+    // Когда игрок последний раз получил или потерял очки за ответ, то есть набрал
+    // свою сумму. Штрафы за AFK сюда не входят. Кто не отвечал - начало игры.
+    scoredAt: Object.fromEntries(playerIds.map((id) => [id, now])),
+    leaderIds: null, // у кого больше всех очков в конце; при ничьей их несколько
   };
 }
 
@@ -89,7 +93,9 @@ function withRound(game, round) {
   if (round.phase !== 'finished') return { ...game, round };
 
   const scores = { ...game.scores };
+  const mistakes = { ...game.mistakes };
   for (const id of game.playerIds) scores[id] += round.scores[id];
+  for (const id of round.blockedIds) mistakes[id] += 1;
 
   const next = applyAfk({
     ...game,
@@ -97,9 +103,16 @@ function withRound(game, round) {
     phase: 'reveal',
     deadline: round.finishedAt + game.rules.revealMs,
     scores,
+    mistakes,
+    scoredAt: { ...game.scoredAt, ...round.answeredAt },
   });
+
+  if (next.playerIds.length === 0) {
+    // Последних игроков убрали всех сразу: победителя выбираем среди них.
+    return finishGame(next, breakTie(next, findLeaders(next, game.playerIds)));
+  }
   const someoneRemoved = next.playerIds.length < game.playerIds.length;
-  return someoneRemoved && next.playerIds.length <= 1 ? finishGame(next) : next;
+  return someoneRemoved && next.playerIds.length === 1 ? finishGame(next) : next;
 }
 
 // Считает пропуски после законченного раунда: штрафует и убирает тех, кто AFK.
@@ -131,8 +144,8 @@ function afkLimits(game) {
   return game.rules.afkByRounds[game.totalRounds];
 }
 
-function finishGame(game) {
-  return { ...game, phase: 'finished', deadline: null, leaderIds: findLeaders(game) };
+function finishGame(game, leaderIds = findLeaders(game, game.playerIds)) {
+  return { ...game, phase: 'finished', deadline: null, leaderIds };
 }
 
 function startNextRound(game, now) {
@@ -150,9 +163,21 @@ function startNextRound(game, now) {
   };
 }
 
-function findLeaders({ playerIds, scores }) {
-  const best = Math.max(...playerIds.map((id) => scores[id]));
-  return playerIds.filter((id) => scores[id] === best);
+// У кого из ids больше всех очков.
+function findLeaders(game, ids) {
+  return keepLowest(ids, (id) => -game.scores[id]);
+}
+
+// Очков поровну: побеждает тот, у кого меньше ошибок, затем кто раньше набрал сумму.
+// Несколько игроков останутся, только если никто из них ни разу не отвечал.
+function breakTie(game, ids) {
+  const fewestMistakes = keepLowest(ids, (id) => game.mistakes[id]);
+  return keepLowest(fewestMistakes, (id) => game.scoredAt[id]);
+}
+
+function keepLowest(ids, valueOf) {
+  const lowest = Math.min(...ids.map(valueOf));
+  return ids.filter((id) => valueOf(id) === lowest);
 }
 
 function shuffle(items, random) {
