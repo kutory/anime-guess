@@ -1,3 +1,4 @@
+import { animeTitles, element } from './helpers.js';
 import { createVoice } from './voice.js';
 
 // Подпись под полем для каждого состояния микрофона.
@@ -91,20 +92,13 @@ export function createAnswerBox({ search, onAnswer }) {
   }
 
   function createOption(anime, index) {
-    const { ru, en, romaji } = anime.titles;
-    const title = ru ?? en ?? romaji;
-    const second = en ?? romaji;
+    const { main, second } = animeTitles(anime);
     const option = document.createElement('li');
     option.className = 'answer-option';
     option.id = `answer-option-${index}`;
     option.setAttribute('role', 'option');
-    option.append(title);
-    if (second !== title) {
-      const hint = document.createElement('span');
-      hint.className = 'answer-option-second';
-      hint.textContent = second;
-      option.append(' ', hint);
-    }
+    option.append(main);
+    if (second) option.append(' ', element('span', 'answer-option-second', second));
     option.addEventListener('mousemove', () => select(index));
     option.addEventListener('click', () => onAnswer(anime.id));
     return option;

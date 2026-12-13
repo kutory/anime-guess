@@ -1,0 +1,28 @@
+// Мелочи, общие для всех экранов.
+
+export function element(tag, className, text = '') {
+  const node = document.createElement(tag);
+  node.className = className;
+  node.textContent = text;
+  return node;
+}
+
+export function setText(node, text) {
+  if (node.textContent !== text) node.textContent = text;
+}
+
+// Главное название аниме и второе, если оно отличается (иначе null).
+export function animeTitles({ titles: { ru, en, romaji } }) {
+  const main = ru ?? en ?? romaji;
+  const second = en ?? romaji;
+  return { main, second: second === main ? null : second };
+}
+
+export function characterName({ name }) {
+  return name.ru ?? name.en;
+}
+
+// Число очков с настоящим минусом: −1
+export function formatScore(score) {
+  return String(score).replace('-', '−');
+}
