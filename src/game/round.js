@@ -20,6 +20,7 @@ export function createRound({ rules, animeId, playerIds, now }) {
     answeringId: null,
     blockedIds: [], // кто уже ошибся в этом раунде
     scores: Object.fromEntries(playerIds.map((id) => [id, 0])), // очки за этот раунд
+    finishedAt: null, // когда раунд закончился
     result: null, // { reason: 'correct' | 'allWrong' | 'timeUp', winnerId }
   };
 }
@@ -37,7 +38,7 @@ export function advance(round, now) {
         deadline: current.deadline + current.rules.cardMs,
       };
     } else {
-      current = finish(current, 'timeUp');
+      current = finish(current, current.deadline, 'timeUp');
     }
   }
   return current;
@@ -68,7 +69,7 @@ export function submitAnswer(round, playerId, animeId, now) {
   if (animeId !== current.animeId) return applyWrongAnswer(current, now);
 
   const { points } = current.rules.cards[current.openCards - 1];
-  return finish(addPoints(current, playerId, points), 'correct', playerId);
+  return finish(addPoints(current, playerId, points), now, 'correct', playerId);
 }
 
 function applyWrongAnswer(round, at) {
@@ -77,7 +78,7 @@ function applyWrongAnswer(round, at) {
     ...addPoints(round, playerId, round.rules.wrongPoints),
     blockedIds: [...round.blockedIds, playerId],
   };
-  if (next.blockedIds.length === next.playerIds.length) return finish(next, 'allWrong');
+  if (next.blockedIds.length === next.playerIds.length) return finish(next, at, 'allWrong');
 
   return {
     ...next,
@@ -95,13 +96,14 @@ function addPoints(round, playerId, points) {
   };
 }
 
-function finish(round, reason, winnerId = null) {
+function finish(round, at, reason, winnerId = null) {
   return {
     ...round,
     phase: 'finished',
     answeringId: null,
     deadline: null,
     cardMsLeft: null,
+    finishedAt: at,
     result: { reason, winnerId },
   };
 }
