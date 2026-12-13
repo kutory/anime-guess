@@ -12,7 +12,7 @@ import { parseArgs } from 'node:util';
 import { clearProgress, loadProgress, saveProgress, writeSafely } from './progress.js';
 import {
   cleanTitle, collectAliases, continuesTitle, findConnected, findRussianName,
-  findSimilarRussianName, isGuest, isUsable, pickCharacters,
+  findRussianNameBySynonym, findSimilarRussianName, isGuest, isUsable, pickCharacters,
 } from './rules.js';
 import { createClient } from './sources.js';
 
@@ -109,7 +109,7 @@ async function buildEntry({ anilistId, malId, name, franchise }) {
     titles,
   );
 
-  const usable = (await loadCharacters(anilistId)).filter((character) => isUsable(character, mainNames));
+  const usable = (await loadCharacters(anilistId)).filter((character) => isUsable(character));
   const appearances = await loadAppearances(usable.map(({ id }) => id));
   const picked = pickCharacters(
     usable.filter((character) => !isGuest(character, appearances.get(character.id) ?? [], franchiseIds)),
@@ -120,9 +120,10 @@ async function buildEntry({ anilistId, malId, name, franchise }) {
   const toCard = async ({ name, otherNames, image }) => ({
     name: {
       ru:
-        findRussianName([name, ...otherNames], shikimoriCharacters) ??
+        findRussianName(name, otherNames, shikimoriCharacters) ??
         findSimilarRussianName(name, shikimoriCharacters) ??
-        (await searchRussianName(name)),
+        (await searchRussianName(name)) ??
+        findRussianNameBySynonym(name, shikimoriCharacters),
       en: name,
     },
     image,
@@ -254,7 +255,7 @@ async function searchRussianName(name) {
     'query ($name: String) { characters(search: $name, limit: 10) { name russian synonyms } }',
     { name },
   );
-  return findRussianName([name], characters);
+  return findRussianName(name, [], characters);
 }
 
 // Одно аниме на строку: файл меньше, а в git видно, что именно изменилось.

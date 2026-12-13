@@ -11,17 +11,12 @@ const IMAGE = 'https://example.test/b1.png';
 const person = (name, fans, role = 'SUPPORTING', image = IMAGE) => ({ name, fans, role, image });
 
 test('не берём заглушки, рассказчика, массовку и совсем неизвестных', () => {
-  assert.equal(isUsable(person('Rock Lee', 500), ['Naruto']), true);
-  assert.equal(isUsable(person('Rock Lee', 500, 'SUPPORTING', 'https://example.test/default.jpg'), ['Naruto']), false);
-  assert.equal(isUsable(person('Narrator', 500), ['Naruto']), false);
-  assert.equal(isUsable(person('Rock Lee', 500, 'BACKGROUND'), ['Naruto']), false);
-  assert.equal(isUsable(person('Rock Lee', 3), ['Naruto']), false);
-});
-
-test('не берём персонажей, чьё имя подсказывает название', () => {
-  assert.equal(isUsable(person('Naruto Uzumaki', 500, 'MAIN'), ['Naruto: Shippuuden']), false);
-  assert.equal(isUsable(person('Akame', 500, 'MAIN'), ['Akame ga Kill!']), false);
-  assert.equal(isUsable(person('No Face', 500), ['Koe no Katachi']), true); // короткое слово не подсказка
+  assert.equal(isUsable(person('Rock Lee', 500)), true);
+  assert.equal(isUsable(person('Naruto Uzumaki', 500, 'MAIN')), true); // имя из названия не мешает
+  assert.equal(isUsable(person('Rock Lee', 500, 'SUPPORTING', 'https://example.test/default.jpg')), false);
+  assert.equal(isUsable(person('Narrator', 500)), false);
+  assert.equal(isUsable(person('Rock Lee', 500, 'BACKGROUND')), false);
+  assert.equal(isUsable(person('Rock Lee', 3)), false);
 });
 
 test('гости из других аниме не подходят, свои персонажи подходят', () => {
@@ -61,11 +56,7 @@ test('super easy - главный герой, даже если есть пер�
 
 test('если персонажей не хватает, аниме не подходит', () => {
   assert.equal(pickCharacters([person('A', 100, 'MAIN'), person('B', 50), person('C', 30)]), null);
-});
-
-test('если главных показывать нельзя, super easy - самый известный второго плана', () => {
-  const picked = pickCharacters([person('D', 25), person('A', 900), person('C', 90), person('B', 300)]);
-  assert.deepEqual(Object.values(picked).map(({ name }) => name), ['D', 'C', 'B', 'A']);
+  assert.equal(pickCharacters([person('A', 100), person('B', 50), person('C', 30), person('D', 25)]), null);
 });
 
 test('русское имя находится при другом порядке слов и написании', () => {
@@ -74,10 +65,28 @@ test('русское имя находится при другом порядк�
     { name: 'Suguru Geto', russian: 'Сугуру Гэто' },
     { name: 'All Might', russian: 'Всемогущий', synonyms: ['Toshinori Yagi, Number One'] },
   ];
-  assert.equal(findRussianName(['Gojou Satoru'], list), 'Сатору Годзё');
-  assert.equal(findRussianName(['Toshinori Yagi'], list), 'Всемогущий');
-  assert.equal(findRussianName(['Yagi', 'All Might'], list), 'Всемогущий');
-  assert.equal(findRussianName(['Satoru Fujinuma'], list), null); // совпало только имя
+  assert.equal(findRussianName('Gojou Satoru', [], list), 'Сатору Годзё');
+  assert.equal(findRussianName('Toshinori Yagi', [], list), 'Всемогущий');
+  assert.equal(findRussianName('Yagi', ['All Might'], list), 'Всемогущий');
+  assert.equal(findRussianName('Satoru Fujinuma', [], list), null); // совпало только имя
+});
+
+test('берётся самое полное совпадение', () => {
+  const list = [{ name: 'Cheol-Jin Lee', russian: 'Чхольджин Ли' }, { name: 'Jin-Cheol Woo', russian: 'Джинчхоль У' }];
+  assert.equal(findRussianName('Jin-Cheol U', ['Woo Jin-Cheol'], list), 'Джинчхоль У');
+  assert.equal(findRussianName('C.C.', [], [{ name: 'C.C.', russian: 'С.С.' }]), 'С.С.');
+});
+
+test('прозвища не путают разных персонажей', () => {
+  const list = [
+    { name: 'Vampire of the Blue Moon', russian: 'Вампир Голубой Луны', synonyms: ['Vanitas, Luna'] },
+    { name: 'Vanitas', russian: 'Ванитас', synonyms: ['Quack'] },
+    { name: 'Takt Asahina', russian: 'Такт Асахина', synonyms: ['Maestro'] },
+  ];
+  assert.equal(findRussianName('Vanitas', ['The Vampire of the Blue Moon'], list), 'Ванитас');
+  assert.equal(findRussianName('Lenny', ['Maestro'], list), null);
+  assert.equal(findRussianName('Hanako', ['Number 7'], [{ name: 'Number 3', russian: 'Третий' }]), null);
+  assert.equal(findRussianName('Artoria Pendragon', ['Saber (セイバー)'], [{ name: 'Saber', russian: 'Сэйбер' }]), 'Сэйбер');
 });
 
 test('похожее русское имя: без фамилии или с разницей в одну букву', () => {
@@ -89,6 +98,8 @@ test('похожее русское имя: без фамилии или с ра
   ];
   assert.equal(findSimilarRussianName('Thorfinn Karlsefni', list), 'Торфинн');
   assert.equal(findSimilarRussianName('Katarina Claes', list), 'Катарина Клаес');
+  assert.equal(findSimilarRussianName('Keith', list), 'Кит Клаес');
+  assert.equal(findSimilarRussianName('Claes', list), null); // таких двое
   assert.equal(findSimilarRussianName('Kofuku Ebisu', list), null); // совпала фамилия, человек другой
 });
 

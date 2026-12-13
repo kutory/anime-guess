@@ -9,30 +9,16 @@ const MIN_FANS = 20; // меньше - персонажа не узнают да
 
 // ---------- Персонажи ----------
 
-// Можно ли вообще показывать персонажа. titles - названия основного аниме.
-export function isUsable(character, titles) {
+// Можно ли вообще показывать персонажа. Имя может совпадать с названием аниме:
+// во время раунда на карточке видна только картинка.
+export function isUsable(character) {
   return (
     character.role !== 'BACKGROUND' &&
     character.fans >= MIN_FANS &&
     Boolean(character.image) &&
     !/\/default\.\w+$/.test(character.image) && // стандартная заглушка AniList
-    !/^narrator$/i.test(character.name) &&
-    !hintsAtTitle(character.name, titles)
+    !/^narrator$/i.test(character.name)
   );
-}
-
-// «Naruto Uzumaki» подсказывает «Naruto». Короткие слова (no, of) не считаются.
-function hintsAtTitle(name, titles) {
-  const titleWords = titles.flatMap(toWords).filter((word) => word.length >= 3);
-  return toWords(name)
-    .filter((word) => word.length >= 3)
-    .some((word) =>
-      titleWords.some(
-        (other) =>
-          other === word ||
-          (Math.min(word.length, other.length) >= 4 && (other.startsWith(word) || word.startsWith(other))),
-      ),
-    );
 }
 
 // Гость из другого аниме: там он известнее либо был главным ещё раньше, чем
@@ -50,9 +36,8 @@ export function isGuest(character, appearances, franchiseIds) {
 // Выбирает четырёх персонажей или возвращает null, если подходящих не хватает.
 export function pickCharacters(characters) {
   const byFame = [...characters].sort((a, b) => b.fans - a.fans);
-  if (byFame.length < 4) return null;
-  // Если имена всех главных подсказывают название, берём самого известного из остальных.
-  const superEasy = byFame.find(({ role }) => role === 'MAIN') ?? byFame[0];
+  const superEasy = byFame.find(({ role }) => role === 'MAIN');
+  if (!superEasy) return null;
 
   const rest = byFame.filter((character) => character !== superEasy);
   const supporting = rest.filter(({ role }) => role !== 'MAIN');
@@ -82,23 +67,50 @@ export function pickCharacters(characters) {
 
 // ---------- Русские имена ----------
 
+const NICKNAME_SHARE = 0.7; // прозвища бывают похожими («Седьмая тайна», «Третья тайна»)
+
 // Ищет персонажа AniList в списке Shikimori: [{ name, russian, synonyms }].
-// names - имя персонажа и его другие имена.
-export function findRussianName(names, shikimoriCharacters) {
-  const variants = names.map(nameWords).filter((words) => words.length > 0);
-  let best = null;
-  let bestShare = 0.5; // должно совпасть больше половины слов
-  for (const { name, russian, synonyms = [] } of shikimoriCharacters) {
+// Берёт самое полное совпадение, а при равенстве имя важнее прозвища. Прозвище с
+// прозвищем не сравнивает: «Маэстро» могут звать двух разных людей.
+export function findRussianName(name, nicknames, shikimoriCharacters) {
+  const byName = shikimoriCharacters.map((character) => ({ ...character, names: [character.name] }));
+  // Синоним из одного слова ненадёжен: так может звать и другого персонажа.
+  const bySynonym = withSynonyms(shikimoriCharacters).map((character) => ({
+    ...character,
+    names: character.names.filter((text) => nameWords(text).length > 1),
+  }));
+  const matches = [
+    findClosest([name], byName),
+    findClosest(nicknames, byName, NICKNAME_SHARE),
+    findClosest([name], bySynonym),
+  ].filter(({ russian }) => russian);
+  return matches.sort((a, b) => b.share - a.share)[0]?.russian ?? null;
+}
+
+// Последняя попытка: имя совпало с любым синонимом, даже из одного слова.
+export function findRussianNameBySynonym(name, shikimoriCharacters) {
+  return findClosest([name], withSynonyms(shikimoriCharacters)).russian;
+}
+
+// Синонимы на Shikimori часто записаны через запятую в одной строке.
+function withSynonyms(characters) {
+  return characters.map(({ russian, synonyms = [] }) => ({
+    russian,
+    names: synonyms.flatMap((text) => text.split(',')),
+  }));
+}
+
+// Русское имя того, у кого совпала большая доля слов: обязательно больше minShare.
+function findClosest(names, candidates, minShare = 0.5) {
+  const variants = names.map(nameWords);
+  let best = { russian: null, share: minShare };
+  for (const { russian, names: otherNames } of candidates) {
     if (!russian) continue;
-    // Синонимы там часто записаны через запятую в одной строке.
-    for (const other of [name, ...synonyms.flatMap((text) => text.split(','))].map(nameWords)) {
+    for (const other of otherNames.map(nameWords)) {
       for (const words of variants) {
         const common = words.filter((word) => other.includes(word)).length;
         const share = common / new Set([...words, ...other]).size;
-        if (share > bestShare) {
-          bestShare = share;
-          best = russian;
-        }
+        if (share > best.share) best = { russian, share };
       }
     }
   }
@@ -106,19 +118,21 @@ export function findRussianName(names, shikimoriCharacters) {
 }
 
 // Менее строгий поиск, только среди персонажей этого же аниме: подходит имя без
-// фамилии (Thorfinn Karlsefni - Thorfinn) или разница в одну букву (Catarina - Katarina).
+// фамилии (Thorfinn Karlsefni - Thorfinn, Rinsha - Rinsha Fana) или разница в одну букву (Catarina - Katarina).
 export function findSimilarRussianName(name, shikimoriCharacters) {
   const words = nameWords(name);
   const known = shikimoriCharacters
     .filter(({ russian }) => russian)
     .map((character) => ({ russian: character.russian, words: nameWords(character.name) }));
   const sameSpelling = (other) =>
-    words.length > 1 &&
+    words.join('').length >= 5 &&
     other.length === words.length &&
     words.every((word) => other.some((otherWord) => differsByOneLetter(word, otherWord)));
+  const withSameWord = known.filter((character) => words.length === 1 && character.words.includes(words[0]));
   const found =
     known.find((character) => sameSpelling(character.words)) ??
-    known.find((character) => character.words.length === 1 && character.words[0] === words[0]);
+    known.find((character) => character.words.length === 1 && character.words[0] === words[0]) ??
+    (withSameWord.length === 1 ? withSameWord[0] : null);
   return found?.russian ?? null;
 }
 
@@ -134,10 +148,15 @@ function differsByOneLetter(a, b) {
 }
 
 // Порядок имени и фамилии не важен, долгие гласные пишут по-разному (Gojou, Gojo).
+// Японская запись в скобках не нужна: «Saber (セイバー)» - это Saber.
 function nameWords(name) {
-  return toWords(name)
-    .filter((word) => word.length > 1)
-    .map((word) => word.replace(/ou|oo|oh$/g, 'o').replace(/uu/g, 'u').replace(/aa/g, 'a'));
+  const all = toWords(name.replace(/\(.*?\)/g, ' '));
+  const long = all.filter((word) => word.length > 1 || /\d/.test(word)); // «Number 7» и «Number 3» - разные
+  const words = long.length > 0 ? long : [all.join('')]; // «C.C.» целиком из коротких слов
+  const simplified = words.map((word) =>
+    word.replace(/ou|oo|oh$/g, 'o').replace(/uu/g, 'u').replace(/aa/g, 'a'),
+  );
+  return [...new Set(simplified)].filter(Boolean);
 }
 
 // ---------- Франшизы ----------
