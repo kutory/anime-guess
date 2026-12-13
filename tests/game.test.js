@@ -106,19 +106,13 @@ test('пока показывают ответ и таблицу, пробел �
   assert.equal(answer(scoreboard, 'anna', game.round.animeId, at(8)), scoreboard);
 });
 
-test('после последнего раунда игра заканчивается, лидер один', () => {
+test('после последнего раунда игра заканчивается, побеждает лучший', () => {
   const game = playAll(newGame(), ['anna', 'boris', 'anna', 'anna', 'boris']);
   assert.equal(game.phase, 'finished');
   assert.equal(game.roundNumber, 5);
   assert.deepEqual(game.scores, { anna: 12, boris: 8 });
-  assert.deepEqual(game.leaderIds, ['anna']);
+  assert.equal(game.winnerId, 'anna');
   assert.equal(pressGameBuzzer(game, 'anna', at(1000)), game);
-});
-
-test('при ничьей в списке лидеров все, у кого поровну больше всех', () => {
-  const game = playAll(newGame({ playerIds: ['anna', 'boris', 'vera'] }), ['anna', 'boris', 'anna', 'boris', 'vera']);
-  assert.deepEqual(game.scores, { anna: 8, boris: 8, vera: 4 });
-  assert.deepEqual(game.leaderIds, ['anna', 'boris']);
 });
 
 test('один игрок тоже может играть (для проверки на одном компьютере)', () => {

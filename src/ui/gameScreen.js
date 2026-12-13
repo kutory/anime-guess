@@ -1,6 +1,6 @@
 // Экран игры. Только показывает состояние из src/game, сам ничего не решает.
 
-import { hasAfkWarning } from '../game/game.js';
+import { hasAfkWarning, isFinalNext } from '../game/game.js';
 import { createAnswerBox } from './answerBox.js';
 import { animeTitles, characterName, element, setText } from './helpers.js';
 import { createScoreTable } from './scoreTable.js';
@@ -14,8 +14,9 @@ const LEVEL_NAMES = {
 
 // Создаёт экран внутри root. Возвращает функцию render, которую нужно вызывать
 // с текущим состоянием игры, аниме этого раунда и временем.
-// playerId - кто сидит за этим экраном, playerNames - имена по id. search и onAnswer нужны полю ответа.
-export function createGameScreen(root, { rules, playerId, playerNames, search, onAnswer }) {
+// players - кто сидит за этим экраном: [{ id, name, keyName }]. Обычно один человек.
+// playerNames - имена всех игроков по id. search и onAnswer нужны полю ответа.
+export function createGameScreen(root, { rules, players, playerNames, search, onAnswer }) {
   const roundLabel = element('p', 'round-label');
   const timerText = element('p', 'timer-text');
   const timerFill = element('div', 'timer-fill');
@@ -49,19 +50,24 @@ export function createGameScreen(root, { rules, playerId, playerNames, search, o
 
   return function render(game, anime, now) {
     const { round } = game;
-    setText(roundLabel, `Раунд ${game.roundNumber} из ${game.totalRounds}`);
+    setText(roundLabel, roundText(game));
 
     const msLeft = cardMsLeft(round, now);
-    timerFill.style.transform = `scaleX(${msLeft / rules.cardMs})`;
+    timerFill.style.transform = `scaleX(${msLeft / round.rules.cardMs})`;
     timer.classList.toggle('is-paused', round.phase === 'answering');
     setText(timerText, timerLabel(round, msLeft));
 
     const isReveal = game.phase === 'reveal';
     const isScoreboard = game.phase === 'scoreboard';
-    afkWarning.hidden = !hasAfkWarning(game, playerId);
+    afkWarning.hidden = !players.some(({ id }) => hasAfkWarning(game, id));
 
     grid.hidden = isScoreboard;
+    // В быстром финале одна карточка. При показе ответа видны все четыре персонажа.
+    const visibleCards = isReveal ? cards.length : round.rules.cards.length;
+    grid.classList.toggle('is-single', visibleCards === 1);
+    grid.classList.toggle('is-final', game.final !== null);
     cards.forEach((card, index) => {
+      card.node.hidden = index >= visibleCards;
       const isOpen = isReveal || index < round.openCards;
       card.show(isOpen ? anime.characters[card.level] : null, isReveal);
     });
@@ -78,8 +84,8 @@ export function createGameScreen(root, { rules, playerId, playerNames, search, o
       scoreboard.replaceChildren(element('h2', '', 'Очки'), createScoreTable(game, playerNames));
     }
 
-    setText(status, statusText(game, playerId, now));
-    answerBox.setOpen(round.answeringId === playerId);
+    setText(status, statusText(game, players, playerNames, now));
+    answerBox.setOpen(players.some(({ id }) => id === round.answeringId));
   };
 }
 
@@ -133,20 +139,48 @@ function timerLabel(round, msLeft) {
   return `${isLast ? 'До конца раунда' : 'До следующей карточки'}: ${seconds(msLeft)} с`;
 }
 
-function statusText(game, playerId, now) {
-  if (game.phase === 'round') {
-    if (game.round.phase === 'answering') return `Вы отвечаете… ${seconds(game.round.deadline - now)} с`;
-    return 'Знаете аниме? Нажмите ПРОБЕЛ';
-  }
-  const verdict = verdictText(game.round, playerId);
+function roundText({ final, rules, roundNumber, totalRounds }) {
+  if (!final) return `Раунд ${roundNumber} из ${totalRounds}`;
+  return final.isDecisive ? 'Решающий финал' : `Финал ${final.number} из ${rules.final.quickCount}`;
+}
+
+function statusText(game, players, playerNames, now) {
+  if (game.phase === 'round') return roundStatus(game, players, playerNames, now);
+  if (game.final) return finalResultText(game, playerNames, now);
+
+  const verdict = verdictText(game.round, players);
+  if (isFinalNext(game)) return `${verdict}. Очков поровну, сейчас начнётся финал!`;
   if (game.roundNumber === game.totalRounds) return `${verdict}. Это был последний раунд, сейчас узнаем победителя`;
   const extraMs = game.phase === 'reveal' ? game.rules.scoreboardMs : 0;
   return `${verdict}. Следующий раунд через ${seconds(game.deadline + extraMs - now)} с`;
 }
 
+// Что написать, пока идёт раунд.
+function roundStatus({ round, final }, players, playerNames, now) {
+  if (round.phase === 'answering') {
+    const isMe = players.length === 1 && players[0].id === round.answeringId;
+    const who = isMe ? 'Вы отвечаете' : `${playerNames[round.answeringId]} отвечает`;
+    return `${who}… ${seconds(round.deadline - now)} с`;
+  }
+  const canPress = players.filter(({ id }) => round.playerIds.includes(id) && !round.blockedIds.includes(id));
+  if (canPress.length === 0) return final ? 'Идёт финал, вы смотрите' : 'В этом раунде вы больше не отвечаете';
+  if (players.length === 1) return `Знаете аниме? Нажмите ${players[0].keyName}`;
+  return `Знаете аниме? ${canPress.map(({ name, keyName }) => `${name}: ${keyName}`).join(', ')}`;
+}
+
+// Чем закончился финал.
+function finalResultText({ final, round, finalAnimeIds, deadline }, playerNames, now) {
+  if (final.winnerId !== null) {
+    const how = round.result.reason === 'lastLeft' ? 'Соперники ошиблись' : 'Верно';
+    return `${how}! Победитель: ${playerNames[final.winnerId]}`;
+  }
+  if (final.number >= finalAnimeIds.length) return 'Никто не угадал, сейчас узнаем победителя';
+  return `Никто не угадал. Следующий финал через ${seconds(deadline - now)} с`;
+}
+
 // Чем закончился раунд для этого игрока.
-function verdictText(round, playerId) {
-  const points = round.scores[playerId] ?? 0;
+function verdictText(round, players) {
+  const points = players.length === 1 ? round.scores[players[0].id] ?? 0 : 0;
   if (points > 0) return `Верно! +${points}`;
   if (points < 0) return `Не угадали: −${-points}`;
   return 'Раунд закончен';

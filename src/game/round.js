@@ -22,7 +22,7 @@ export function createRound({ rules, animeId, playerIds, now }) {
     scores: Object.fromEntries(playerIds.map((id) => [id, 0])), // очки за этот раунд
     answeredAt: {}, // кто когда ответил (или не успел): { id игрока: время }
     finishedAt: null, // когда раунд закончился
-    result: null, // { reason: 'correct' | 'allWrong' | 'timeUp', winnerId }
+    result: null, // { reason: 'correct' | 'allWrong' | 'timeUp' | 'lastLeft', winnerId }
   };
 }
 
@@ -79,7 +79,10 @@ function applyWrongAnswer(round, at) {
     ...addPoints(round, playerId, round.rules.wrongPoints, at),
     blockedIds: [...round.blockedIds, playerId],
   };
-  if (next.blockedIds.length === next.playerIds.length) return finish(next, at, 'allWrong');
+  const left = next.playerIds.filter((id) => !next.blockedIds.includes(id));
+  if (left.length === 0) return finish(next, at, 'allWrong');
+  // В финале последний, кто не ошибся, побеждает сразу.
+  if (left.length === 1 && next.rules.lastLeftWins) return finish(next, at, 'lastLeft', left[0]);
 
   return {
     ...next,

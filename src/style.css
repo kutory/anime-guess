@@ -399,3 +399,22 @@ h2 {
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
+
+.small-button {
+  padding: 8px 16px;
+  border: 1px solid var(--color-card-border);
+  border-radius: 8px;
+  background: none;
+  color: var(--color-text-muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+/* Финал: в быстром одна большая карточка, очков за карточки нет */
+.cards.is-single {
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+}
+
+.cards.is-final .card-points {
+  display: none;
+}

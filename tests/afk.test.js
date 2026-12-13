@@ -120,7 +120,7 @@ test('если остался один игрок, он сразу побежд�
   assert.equal(game.phase, 'finished');
   assert.equal(game.roundNumber, 4);
   assert.deepEqual(game.scores, { anna: -3, boris: 4 });
-  assert.deepEqual(game.leaderIds, ['anna']);
+  assert.equal(game.winnerId, 'anna');
 });
 
 test('убранный игрок не попадает в лидеры', () => {
@@ -130,7 +130,7 @@ test('убранный игрок не попадает в лидеры', () => 
   game = advanceGame(game, game.round.finishedAt + 10_000);
   assert.equal(game.phase, 'finished');
   assert.deepEqual(game.scores, { anna: 1, boris: -3, vera: 4 });
-  assert.deepEqual(game.leaderIds, ['anna']);
+  assert.equal(game.winnerId, 'anna');
 });
 
 test('все AFK сразу: побеждает тот, у кого больше очков', () => {
@@ -139,7 +139,7 @@ test('все AFK сразу: побеждает тот, у кого больше
   assert.equal(game.phase, 'finished');
   assert.deepEqual(game.playerIds, []);
   assert.deepEqual(game.scores, { anna: -1, boris: 3, vera: -1 });
-  assert.deepEqual(game.leaderIds, ['boris']);
+  assert.equal(game.winnerId, 'boris');
 });
 
 test('все AFK сразу, очков поровну: побеждает тот, у кого меньше ошибок', () => {
@@ -154,7 +154,7 @@ test('все AFK сразу, очков поровну: побеждает то�
 
   game = playRounds(game, 5);
   assert.deepEqual(game.mistakes, { anna: 1, boris: 0 });
-  assert.deepEqual(game.leaderIds, ['boris']);
+  assert.equal(game.winnerId, 'boris');
 });
 
 test('все AFK сразу, очков и ошибок поровну: побеждает тот, кто набрал сумму раньше', () => {
@@ -163,7 +163,7 @@ test('все AFK сразу, очков и ошибок поровну: побе
     game = playRound(game, { right: second });
     game = playRounds(game, 5); // штраф за AFK обоим приходит в один момент
     assert.deepEqual(game.scores, { anna: 3, boris: 3 });
-    assert.deepEqual(game.leaderIds, [first]);
+    assert.equal(game.winnerId, first);
   }
 });
 
@@ -174,7 +174,7 @@ test('кого убрали раньше, тот не побеждает, ког
   game = playRounds(game, 5);
   assert.deepEqual(game.removedIds, ['vera', 'anna', 'boris']);
   assert.equal(game.scores.vera, 3);
-  assert.deepEqual(game.leaderIds, ['anna']);
+  assert.equal(game.winnerId, 'anna');
 });
 
 test('никто ни разу не нажал: победителя выбирает жребий, и он всегда один', () => {
@@ -182,9 +182,8 @@ test('никто ни разу не нажал: победителя выбир�
   for (let i = 0; i < 200; i += 1) {
     const game = playRounds(newGame(5), 3);
     assert.equal(game.phase, 'finished');
-    assert.equal(game.leaderIds.length, 1);
-    assert.equal(game.leaderIds[0], game.lotOrder[0]);
-    winners.add(game.leaderIds[0]);
+    assert.equal(game.winnerId, game.lotOrder[0]);
+    winners.add(game.winnerId);
   }
   assert.equal(winners.size, 3); // победить может каждый
 });

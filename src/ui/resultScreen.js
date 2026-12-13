@@ -2,15 +2,19 @@
 import { element } from './helpers.js';
 import { createScoreTable } from './scoreTable.js';
 
-export function showResultScreen(root, { game, playerId, playerNames, onRestart }) {
-  const winners = game.leaderIds.map((id) => playerNames[id]).join(', ');
+export function showResultScreen(root, { game, players, playerNames, onRestart }) {
   const panel = element('section', 'panel');
   panel.append(
     element('p', 'muted', 'Игра окончена'),
-    // Несколько лидеров бывает, пока не сделан финал при ничьей.
-    element('h1', '', game.leaderIds.length === 1 ? `Победитель: ${winners}` : `Ничья: ${winners}`),
+    element('h1', '', `Победитель: ${playerNames[game.winnerId]}`),
   );
-  if (game.removedIds.includes(playerId)) {
+  if (game.final) {
+    const reason = game.final.winnerId !== null
+      ? 'Очков было поровну, всё решил финал'
+      : 'В финале никто не угадал: решило, у кого меньше ошибок и кто раньше набрал очки';
+    panel.append(element('p', 'muted', reason));
+  }
+  if (players.length === 1 && game.removedIds.includes(players[0].id)) {
     panel.append(element('p', 'warning', 'Вас убрали из игры: вы несколько раундов подряд не нажимали пробел.'));
   }
   const restart = element('button', 'main-button', 'Играть ещё');

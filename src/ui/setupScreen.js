@@ -1,8 +1,9 @@
 // Экран перед игрой: выбор числа раундов.
 // animeCount - сколько аниме в базе. onStart(число раундов) вызывается по кнопке.
+// extraButton - необязательная вторая кнопка: { text, onClick }.
 import { element } from './helpers.js';
 
-export function showSetupScreen(root, { rules, animeCount, onStart }) {
+export function showSetupScreen(root, { rules, animeCount, onStart, extraButton }) {
   const available = rules.roundOptions.filter((count) => count <= animeCount);
   let selected = available.includes(rules.defaultRounds) ? rules.defaultRounds : available.at(-1);
 
@@ -35,6 +36,12 @@ export function showSetupScreen(root, { rules, animeCount, onStart }) {
     form.append(element('p', 'muted', `Часть вариантов недоступна: в базе пока только ${animeCount} аниме.`));
   }
   form.append(start);
+  if (extraButton) {
+    const button = element('button', 'small-button', extraButton.text);
+    button.type = 'button';
+    button.addEventListener('click', extraButton.onClick);
+    form.append(button);
+  }
   form.addEventListener('submit', (event) => {
     event.preventDefault();
     onStart(selected);

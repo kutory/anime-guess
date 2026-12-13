@@ -1,5 +1,6 @@
 // Отсюда начинается программа: загружает базу аниме, переключает экраны
 // (выбор раундов, игра, победитель) и связывает логику (src/game) с экраном (src/ui).
+import { createTestFinal, TEST_PLAYERS } from './dev/testFinal.js';
 import { createGame, advanceGame, pressGameBuzzer, submitGameAnswer } from './game/game.js';
 import { classicRules } from './game/modes/classic.js';
 import { createSearch } from './game/search.js';
@@ -7,8 +8,8 @@ import { createGameScreen } from './ui/gameScreen.js';
 import { showResultScreen } from './ui/resultScreen.js';
 import { showSetupScreen } from './ui/setupScreen.js';
 
-const PLAYER_ID = 'me'; // пока игрок один
-const PLAYER_NAMES = { [PLAYER_ID]: 'Вы' }; // ники появятся вместе с онлайном
+// Пока игрок один. Ники появятся вместе с онлайном.
+const SOLO_PLAYERS = [{ id: 'me', name: 'Вы', key: 'Space', keyName: 'ПРОБЕЛ' }];
 
 const root = document.querySelector('#app');
 
@@ -27,39 +28,45 @@ async function loadAnime() {
 }
 
 function showSetup(animeList) {
+  const animeIds = animeList.map(({ id }) => id);
   showSetupScreen(root, {
     rules: classicRules,
     animeCount: animeList.length,
-    onStart: (totalRounds) => startGame(animeList, totalRounds),
+    onStart: (totalRounds) => {
+      const playerIds = SOLO_PLAYERS.map(({ id }) => id);
+      playGame(animeList, SOLO_PLAYERS, createGame({ rules: classicRules, animeIds, playerIds, totalRounds, now: Date.now() }));
+    },
+    // Временная кнопка. Видна только при запуске у себя, на готовом сайте её не будет.
+    extraButton: import.meta.env.DEV && {
+      text: 'Тест: финал на двоих',
+      onClick: () => playGame(animeList, TEST_PLAYERS, createTestFinal({ rules: classicRules, animeIds, now: Date.now() })),
+    },
   });
 }
 
-function startGame(animeList, totalRounds) {
+// players - кто играет за этим компьютером, у каждого своя клавиша.
+function playGame(animeList, players, startingGame) {
   const animeById = new Map(animeList.map((anime) => [anime.id, anime]));
-  let game = createGame({
-    rules: classicRules,
-    animeIds: [...animeById.keys()],
-    playerIds: [PLAYER_ID],
-    totalRounds,
-    now: Date.now(),
-  });
+  const playerNames = Object.fromEntries(players.map(({ id, name }) => [id, name]));
+  let game = startingGame;
   const render = createGameScreen(root, {
     rules: classicRules,
-    playerId: PLAYER_ID,
-    playerNames: PLAYER_NAMES,
+    players,
+    playerNames,
     search: createSearch(animeList),
     onAnswer: (animeId) => {
-      game = submitGameAnswer(game, PLAYER_ID, animeId, Date.now());
+      game = submitGameAnswer(game, game.round.answeringId, animeId, Date.now());
     },
   });
 
   function onKeyDown(event) {
-    if (event.code !== 'Space') return;
-    // В поле ответа пробел - обычная буква. Но если его зажали ещё до появления
+    const player = players.find(({ key }) => key === event.code);
+    if (!player) return;
+    // В поле ответа это обычная клавиша. Но если его зажали ещё до появления
     // поля, повторы (repeat) печатать не нужно.
     if (event.target instanceof HTMLInputElement && !event.repeat) return;
     event.preventDefault(); // чтобы страница не прокручивалась
-    if (!event.repeat) game = pressGameBuzzer(game, PLAYER_ID, Date.now());
+    if (!event.repeat) game = pressGameBuzzer(game, player.id, Date.now());
   }
   window.addEventListener('keydown', onKeyDown);
 
@@ -75,8 +82,8 @@ function startGame(animeList, totalRounds) {
     window.removeEventListener('keydown', onKeyDown);
     showResultScreen(root, {
       game,
-      playerId: PLAYER_ID,
-      playerNames: PLAYER_NAMES,
+      players,
+      playerNames,
       onRestart: () => showSetup(animeList),
     });
   }

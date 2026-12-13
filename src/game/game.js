@@ -1,4 +1,4 @@
-// Логика целой игры: раунды по очереди, общий счёт, аниме без повторов, AFK.
+// Логика целой игры: раунды по очереди, общий счёт, аниме без повторов, AFK, финал.
 // Устроена так же, как round.js: время передаётся снаружи, состояние состоит
 // из простых данных, функции возвращают новое состояние.
 //
@@ -6,7 +6,11 @@
 //   'round'      - идёт раунд, подробности лежат в round
 //   'reveal'     - показываем ответ
 //   'scoreboard' - показываем таблицу очков
-//   'finished'   - игра окончена, лидеры лежат в leaderIds
+//   'finished'   - игра окончена, победитель лежит в winnerId
+//
+// При ничьей после последнего раунда начинается финал. Он идёт в тех же phase
+// 'round' и 'reveal', а в final лежит { number, isDecisive, finalistIds, winnerId }.
+// Очки в финале не меняются, пропуски (AFK) не считаются.
 
 import { createRound, advance, pressBuzzer, submitAnswer } from './round.js';
 
@@ -20,7 +24,8 @@ export function createGame({ rules, animeIds, playerIds, totalRounds = rules.def
     throw new Error(`Не хватает аниме: нужно ${totalRounds}, в базе ${uniqueIds.length}`);
   }
 
-  const chosenIds = shuffle(uniqueIds, random).slice(0, totalRounds);
+  const shuffledIds = shuffle(uniqueIds, random);
+  const chosenIds = shuffledIds.slice(0, totalRounds);
   return {
     rules,
     playerIds: [...playerIds], // кто сейчас в игре
@@ -28,6 +33,9 @@ export function createGame({ rules, animeIds, playerIds, totalRounds = rules.def
     missedRounds: Object.fromEntries(playerIds.map((id) => [id, 0])), // пропуски подряд
     totalRounds,
     animeIds: chosenIds, // по одному аниме на раунд
+    // Запас для финалов. В маленькой базе их может быть меньше, чем нужно.
+    finalAnimeIds: shuffledIds.slice(totalRounds, totalRounds + rules.final.quickCount + 1),
+    final: null,
     roundNumber: 1,
     phase: 'round',
     round: createRound({ rules, animeId: chosenIds[0], playerIds, now }),
@@ -40,25 +48,34 @@ export function createGame({ rules, animeIds, playerIds, totalRounds = rules.def
     // Жребий на случай полного равенства: побеждает тот, кто стоит раньше. Тянется
     // в начале игры, чтобы в онлайне у всех игроков получился один победитель.
     lotOrder: shuffle(playerIds, random),
-    leaderIds: null, // у кого больше всех очков в конце; при ничьей их несколько
+    winnerId: null,
   };
 }
 
 // Применяет всё, что должно было случиться к моменту now.
 export function advanceGame(game, now) {
-  let current = withRound(game, advance(game.round, now));
+  // Догоняет время внутри раунда, в том числе только что начатого.
+  const catchUp = (state) => withRound(state, advance(state.round, now));
+  let current = catchUp(game);
   while (current.deadline !== null && now >= current.deadline) {
-    if (current.phase === 'reveal') {
+    if (current.final) {
+      const { winnerId, finalistIds, number } = current.final;
+      current = winnerId !== null
+        ? finishGame(current, winnerId)
+        : catchUp(startFinal(current, finalistIds, number + 1, current.deadline));
+    } else if (current.phase === 'reveal') {
       current = {
         ...current,
         phase: 'scoreboard',
         deadline: current.deadline + current.rules.scoreboardMs,
       };
     } else if (current.roundNumber < current.totalRounds) {
-      current = startNextRound(current, current.deadline);
-      current = withRound(current, advance(current.round, now));
+      current = catchUp(startNextRound(current, current.deadline));
     } else {
-      current = finishGame(current);
+      const leaders = findLeaders(current, current.playerIds);
+      current = leaders.length === 1
+        ? finishGame(current, leaders[0])
+        : catchUp(startFinal(current, leaders, 1, current.deadline));
     }
   }
   return current;
@@ -79,8 +96,19 @@ export function pressGameBuzzer(game, playerId, now) {
 // Нужно ли показывать игроку предупреждение об AFK.
 export function hasAfkWarning(game, playerId) {
   return (
+    !game.final &&
     game.playerIds.includes(playerId) &&
     game.missedRounds[playerId] >= afkLimits(game).warnAt
+  );
+}
+
+// Будет ли после последней таблицы финал.
+export function isFinalNext(game) {
+  return (
+    !game.final &&
+    game.roundNumber === game.totalRounds &&
+    game.finalAnimeIds.length > 0 &&
+    findLeaders(game, game.playerIds).length > 1
   );
 }
 
@@ -94,6 +122,7 @@ export function submitGameAnswer(game, playerId, animeId, now) {
 function withRound(game, round) {
   if (round === game.round) return game;
   if (round.phase !== 'finished') return { ...game, round };
+  if (game.final) return endFinalRound(game, round);
 
   const scores = { ...game.scores };
   const mistakes = { ...game.mistakes };
@@ -115,7 +144,42 @@ function withRound(game, round) {
     return finishGame(next, breakTie(next, findLeaders(next, game.playerIds)));
   }
   const someoneRemoved = next.playerIds.length < game.playerIds.length;
-  return someoneRemoved && next.playerIds.length === 1 ? finishGame(next) : next;
+  return someoneRemoved && next.playerIds.length === 1 ? finishGame(next, next.playerIds[0]) : next;
+}
+
+// Начинает финал с номером number. Если финалы или новые аниме закончились,
+// победителя определяют ошибки и время.
+function startFinal(game, finalistIds, number, now) {
+  const { quickCount, quickCardMs } = game.rules.final;
+  const animeId = game.finalAnimeIds[number - 1];
+  if (animeId === undefined) return finishGame(game, breakTie(game, finalistIds));
+
+  const isDecisive = number > quickCount;
+  const rules = isDecisive
+    ? { ...game.rules, lastLeftWins: true }
+    : { ...game.rules, lastLeftWins: true, cards: game.rules.cards.slice(0, 1), cardMs: quickCardMs };
+  return {
+    ...game,
+    phase: 'round',
+    deadline: null,
+    final: { number, isDecisive, finalistIds, winnerId: null },
+    round: createRound({ rules, animeId, playerIds: finalistIds, now }),
+  };
+}
+
+// Кто ошибся, выбывает и из следующих финалов.
+function endFinalRound(game, round) {
+  return {
+    ...game,
+    round,
+    phase: 'reveal',
+    deadline: round.finishedAt + game.rules.revealMs,
+    final: {
+      ...game.final,
+      finalistIds: game.final.finalistIds.filter((id) => !round.blockedIds.includes(id)),
+      winnerId: round.result.winnerId,
+    },
+  };
 }
 
 // Считает пропуски после законченного раунда: штрафует и убирает тех, кто AFK.
@@ -147,8 +211,8 @@ function afkLimits(game) {
   return game.rules.afkByRounds[game.totalRounds];
 }
 
-function finishGame(game, leaderIds = findLeaders(game, game.playerIds)) {
-  return { ...game, phase: 'finished', deadline: null, leaderIds };
+function finishGame(game, winnerId) {
+  return { ...game, phase: 'finished', deadline: null, winnerId };
 }
 
 function startNextRound(game, now) {
@@ -173,11 +237,10 @@ function findLeaders(game, ids) {
 
 // Очков поровну: побеждает тот, у кого меньше ошибок, затем кто раньше набрал сумму.
 // Если равно и это (никто из них ни разу не отвечал), решает жребий.
-// Возвращает список из одного игрока.
 function breakTie(game, ids) {
   const fewestMistakes = keepLowest(ids, (id) => game.mistakes[id]);
   const earliest = keepLowest(fewestMistakes, (id) => game.scoredAt[id]);
-  return keepLowest(earliest, (id) => game.lotOrder.indexOf(id));
+  return game.lotOrder.find((id) => earliest.includes(id));
 }
 
 function keepLowest(ids, valueOf) {
