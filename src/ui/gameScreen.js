@@ -1,5 +1,7 @@
 // Экран игры. Только показывает состояние из src/game, сам ничего не решает.
 
+import { createAnswerBox } from './answerBox.js';
+
 const LEVEL_NAMES = {
   hard: 'HARD',
   medium: 'MEDIUM',
@@ -9,7 +11,8 @@ const LEVEL_NAMES = {
 
 // Создаёт экран внутри root. Возвращает функцию render, которую нужно вызывать
 // с текущим состоянием игры, аниме этого раунда и временем.
-export function createGameScreen(root, rules) {
+// playerId - кто сидит за этим экраном. search и onAnswer нужны полю ответа.
+export function createGameScreen(root, { rules, playerId, search, onAnswer }) {
   const roundLabel = element('p', 'round-label');
   const timerText = element('p', 'timer-text');
   const timerFill = element('div', 'timer-fill');
@@ -27,7 +30,9 @@ export function createGameScreen(root, rules) {
 
   const status = element('p', 'status');
 
-  root.replaceChildren(header, grid, status);
+  const answerBox = createAnswerBox({ search, onAnswer });
+
+  root.replaceChildren(header, grid, status, answerBox.node);
 
   return function render(game, anime, now) {
     const { round } = game;
@@ -41,7 +46,8 @@ export function createGameScreen(root, rules) {
     cards.forEach((card, index) => {
       card.show(index < round.openCards ? anime.characters[card.level] : null);
     });
-    setText(status, statusText(game, now));
+    setText(status, statusText(game, playerId, now));
+    answerBox.setOpen(round.answeringId === playerId);
   };
 }
 
@@ -91,15 +97,24 @@ function timerLabel(round, msLeft) {
   return `${isLast ? 'До конца раунда' : 'До следующей карточки'}: ${seconds(msLeft)} с`;
 }
 
-function statusText(game, now) {
+function statusText(game, playerId, now) {
   if (game.phase === 'finished') return 'Игра окончена. Чтобы начать заново, обновите страницу (F5)';
   if (game.phase === 'round') {
     if (game.round.phase === 'answering') return `Вы отвечаете… ${seconds(game.round.deadline - now)} с`;
     return 'Знаете аниме? Нажмите ПРОБЕЛ';
   }
-  if (game.roundNumber === game.totalRounds) return 'Раунд закончен. Это был последний';
+  const verdict = verdictText(game.round, playerId);
+  if (game.roundNumber === game.totalRounds) return `${verdict}. Это был последний раунд`;
   const extraMs = game.phase === 'reveal' ? game.rules.scoreboardMs : 0;
-  return `Раунд закончен. Следующий через ${seconds(game.deadline + extraMs - now)} с`;
+  return `${verdict}. Следующий раунд через ${seconds(game.deadline + extraMs - now)} с`;
+}
+
+// Чем закончился раунд для этого игрока.
+function verdictText(round, playerId) {
+  const points = round.scores[playerId] ?? 0;
+  if (points > 0) return `Верно! +${points}`;
+  if (points < 0) return `Не угадали: −${-points}`;
+  return 'Раунд закончен';
 }
 
 function seconds(ms) {

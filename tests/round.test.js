@@ -48,7 +48,7 @@ test('отвечает тот, кто нажал первым, второе на
   let round = pressBuzzer(newRound(), 'anna', at(1));
   round = pressBuzzer(round, 'boris', at(2));
   assert.equal(round.answeringId, 'anna');
-  assert.equal(round.deadline, at(11));
+  assert.equal(round.deadline, at(16));
 });
 
 test('чужой ответ и ответ без нажатия пробела не принимаются', () => {
@@ -82,10 +82,10 @@ test('ошибка: −1 очко, игрок заблокирован, оста
   assert.deepEqual(round.scores, { anna: -1, boris: 4 });
 });
 
-test('не успел за 10 секунд: то же, что ошибка', () => {
+test('не успел за 15 секунд: то же, что ошибка', () => {
   let round = pressBuzzer(newRound(), 'anna', at(1));
-  assert.equal(advance(round, at(10.999)).phase, 'answering');
-  round = submitAnswer(round, 'anna', RIGHT, at(11)); // опоздал
+  assert.equal(advance(round, at(15.999)).phase, 'answering');
+  round = submitAnswer(round, 'anna', RIGHT, at(16)); // опоздал
   assert.equal(round.phase, 'cards');
   assert.equal(round.scores.anna, -1);
   assert.deepEqual(round.blockedIds, ['anna']);
@@ -102,8 +102,8 @@ test('если ошиблись все, раунд заканчивается', 
 });
 
 test('долгий пропуск времени обрабатывается по порядку', () => {
-  // Нажал на 10-й, не ответил до 20-й, осталось 5 секунд: карточка 2 на 25-й, 3 на 40-й.
-  const round = advance(pressBuzzer(newRound(), 'anna', at(10)), at(41));
+  // Нажал на 10-й, не ответил до 25-й, осталось 5 секунд: карточка 2 на 30-й, 3 на 45-й.
+  const round = advance(pressBuzzer(newRound(), 'anna', at(10)), at(46));
   assert.equal(round.scores.anna, -1);
   assert.equal(round.openCards, 3);
 });

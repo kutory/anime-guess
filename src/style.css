@@ -13,6 +13,10 @@
   --color-timer-paused: #6c7489;
   --color-timer-track: #262a35;
 
+  --color-input: #1e212a;
+  --color-input-border: #5aa9e6;
+  --color-option-selected: #2c3a4d;
+
   /* Цвет уровня: заголовок карточки и рамка */
   --color-hard: #f07178;
   --color-medium: #f2b05e;
@@ -163,4 +167,65 @@ h2 {
   font-size: 1.2rem;
   text-align: center;
   font-variant-numeric: tabular-nums;
+}
+
+/* Поле ответа. Место под список занято сразу, чтобы карточки не прыгали при вводе. */
+[hidden] {
+  display: none !important;
+}
+
+.answer {
+  width: 100%;
+  max-width: 640px;
+  height: 236px;
+  margin: 0 auto;
+}
+
+.answer-input {
+  width: 100%;
+  height: 48px;
+  padding: 0 14px;
+  border: 2px solid var(--color-input-border);
+  border-radius: 10px;
+  outline: none;
+  background: var(--color-input);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 1.2rem;
+}
+
+.answer-input::placeholder,
+.answer-option-second,
+.answer-empty {
+  color: var(--color-text-muted);
+}
+
+.answer-list {
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.answer-option {
+  height: 36px;
+  padding: 0 14px;
+  overflow: hidden;
+  border-radius: 8px;
+  line-height: 36px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.answer-option[aria-selected='true'] {
+  background: var(--color-option-selected);
+}
+
+.answer-option-second {
+  margin-left: 6px;
+  font-size: 0.9rem;
+}
+
+.answer-empty {
+  padding: 8px 14px;
 }
