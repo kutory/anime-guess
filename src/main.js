@@ -1,21 +1,22 @@
 // Отсюда начинается программа: загружает базу аниме, переключает экраны
-// (выбор раундов, игра, победитель) и связывает логику (src/game) с экраном (src/ui).
+// (ник и лобби, выбор раундов, игра, победитель) и связывает логику (src/game) с экраном (src/ui).
 import { createTestFinal, TEST_PLAYERS } from './dev/testFinal.js';
 import { createGame, advanceGame, pressGameBuzzer, submitGameAnswer } from './game/game.js';
 import { classicRules } from './game/modes/classic.js';
 import { createSearch } from './game/search.js';
+import { startOnlineFlow } from './onlineFlow.js';
 import { createGameScreen } from './ui/gameScreen.js';
 import { showResultScreen } from './ui/resultScreen.js';
 import { showSetupScreen } from './ui/setupScreen.js';
 
-// Пока игрок один. Ники появятся вместе с онлайном.
+// Одиночная игра. По сети сама игра пока не подключена, готово только лобби.
 const SOLO_PLAYERS = [{ id: 'me', name: 'Вы', key: 'Space', keyName: 'ПРОБЕЛ' }];
 
 const root = document.querySelector('#app');
 
 try {
   const animeList = await loadAnime();
-  showSetup(animeList);
+  showStart(animeList);
 } catch (error) {
   console.error(error);
   root.textContent = 'Не удалось запустить игру. Обновите страницу (F5).';
@@ -27,8 +28,14 @@ async function loadAnime() {
   return (await response.json()).anime;
 }
 
+function showStart(animeList) {
+  startOnlineFlow(root, { rules: classicRules, onSolo: () => showSetup(animeList) });
+}
+
 function showSetup(animeList) {
   const animeIds = animeList.map(({ id }) => id);
+  const startTestFinal = () =>
+    playGame(animeList, TEST_PLAYERS, createTestFinal({ rules: classicRules, animeIds, now: Date.now() }));
   showSetupScreen(root, {
     rules: classicRules,
     animeCount: animeList.length,
@@ -36,11 +43,11 @@ function showSetup(animeList) {
       const playerIds = SOLO_PLAYERS.map(({ id }) => id);
       playGame(animeList, SOLO_PLAYERS, createGame({ rules: classicRules, animeIds, playerIds, totalRounds, now: Date.now() }));
     },
-    // Временная кнопка. Видна только при запуске у себя, на готовом сайте её не будет.
-    extraButton: import.meta.env.DEV && {
-      text: 'Тест: финал на двоих',
-      onClick: () => playGame(animeList, TEST_PLAYERS, createTestFinal({ rules: classicRules, animeIds, now: Date.now() })),
-    },
+    extraButtons: [
+      { text: 'На главную', onClick: () => showStart(animeList) },
+      // Временная кнопка. Видна только при запуске у себя, на готовом сайте её не будет.
+      ...(import.meta.env.DEV ? [{ text: 'Тест: финал на двоих', onClick: startTestFinal }] : []),
+    ],
   });
 }
 

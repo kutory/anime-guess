@@ -1,0 +1,64 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { addPlayer, cleanNick, nickProblem, parseRoomCode, randomCode, readLobby } from '../src/online/lobby.js';
+
+const player = (nick, joinedAt, ready = false) => ({ nick, joinedAt, ready });
+
+test('ник: от 2 до 16 символов, лишние пробелы убираются', () => {
+  assert.equal(cleanNick('  Аня   Котова '), 'Аня Котова');
+  assert.equal(cleanNick('А​ня'), 'Аня'); // невидимый символ
+  assert.match(nickProblem('А'), /короткий/);
+  assert.match(nickProblem(cleanNick('     ')), /короткий/);
+  assert.equal(nickProblem('Ая'), null);
+  assert.equal(nickProblem('а'.repeat(16)), null);
+  assert.match(nickProblem('а'.repeat(17)), /длинный/);
+  assert.equal(nickProblem('😀'.repeat(16)), null); // смайлик - один символ
+});
+
+test('код комнаты случайный и проходит проверку ссылки', () => {
+  const codes = new Set(Array.from({ length: 200 }, () => randomCode()));
+  assert.equal(codes.size, 200);
+  for (const code of codes) assert.equal(parseRoomCode(code), code);
+  assert.equal(parseRoomCode(' abc234 '), 'ABC234');
+  for (const bad of [null, '', 'ABC', 'ABC/23', 'ABCDEFG', 'ABC01L']) assert.equal(parseRoomCode(bad), null);
+});
+
+test('ник в комнате не повторяется, большие и маленькие буквы не различаются', () => {
+  const { players } = addPlayer(null, { id: 'a', nick: 'Аня', joinedAt: 1 });
+  assert.deepEqual(players, { a: player('Аня', 1) });
+  assert.match(addPlayer(players, { id: 'b', nick: 'аНЯ', joinedAt: 2 }).problem, /занят/);
+  assert.deepEqual(Object.keys(addPlayer(players, { id: 'b', nick: 'Боря', joinedAt: 2 }).players), ['a', 'b']);
+});
+
+test('смена ника не меняет место в очереди и готовность', () => {
+  const players = { a: player('Аня', 1, true) };
+  assert.deepEqual(addPlayer(players, { id: 'a', nick: 'Анна', joinedAt: 9 }).players, { a: player('Анна', 1, true) });
+  assert.deepEqual(players, { a: player('Аня', 1, true) }); // старое состояние не меняется
+});
+
+test('в комнате не больше 6 игроков', () => {
+  let players = null;
+  for (let i = 1; i <= 6; i += 1) ({ players } = addPlayer(players, { id: `p${i}`, nick: `Игрок ${i}`, joinedAt: i }));
+  assert.match(addPlayer(players, { id: 'p7', nick: 'Игрок 7', joinedAt: 7 }).problem, /мест нет/);
+  assert.ok(addPlayer(players, { id: 'p6', nick: 'Новый ник', joinedAt: 8 }).players); // свой может сменить ник
+});
+
+test('хост - кто раньше зашёл; если он ушёл, хостом становится следующий', () => {
+  const players = { c: player('Вера', 30), a: player('Аня', 10), b: player('Боря', 20) };
+  const lobby = readLobby({ totalRounds: 15, players }, 10);
+  assert.deepEqual(lobby.players.map(({ nick }) => nick), ['Аня', 'Боря', 'Вера']);
+  assert.equal(lobby.hostId, 'a');
+  assert.equal(lobby.totalRounds, 15);
+
+  const { a, ...left } = players;
+  assert.equal(readLobby({ players: left }, 10).hostId, 'b');
+  assert.equal(readLobby({ players: left }, 10).totalRounds, 10);
+  assert.equal(readLobby(null, 10).hostId, null);
+});
+
+test('все готовы: нужны двое, самому хосту жать «Готов» не нужно', () => {
+  const ready = (players) => readLobby({ players }, 10).allReady;
+  assert.equal(ready({ a: player('Аня', 1, true) }), false);
+  assert.equal(ready({ a: player('Аня', 1), b: player('Боря', 2) }), false);
+  assert.equal(ready({ a: player('Аня', 1), b: player('Боря', 2, true) }), true);
+});

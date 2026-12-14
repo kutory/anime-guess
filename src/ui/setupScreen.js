@@ -1,47 +1,34 @@
-// Экран перед игрой: выбор числа раундов.
+// Экран перед одиночной игрой: выбор числа раундов.
 // animeCount - сколько аниме в базе. onStart(число раундов) вызывается по кнопке.
-// extraButton - необязательная вторая кнопка: { text, onClick }.
-import { element } from './helpers.js';
+// extraButtons - дополнительные маленькие кнопки: [{ text, onClick }].
+import { element, smallButton } from './helpers.js';
+import { createRoundChoice } from './roundChoice.js';
 
-export function showSetupScreen(root, { rules, animeCount, onStart, extraButton }) {
+export function showSetupScreen(root, { rules, animeCount, onStart, extraButtons }) {
   const available = rules.roundOptions.filter((count) => count <= animeCount);
   let selected = available.includes(rules.defaultRounds) ? rules.defaultRounds : available.at(-1);
 
   const form = element('form', 'panel');
-  const choice = element('fieldset', 'round-choice');
-  choice.append(element('legend', '', 'Сколько раундов играем?'));
-  for (const count of rules.roundOptions) {
-    const label = element('label', 'round-option');
-    const radio = element('input', '');
-    radio.type = 'radio';
-    radio.name = 'rounds';
-    radio.value = count;
-    radio.disabled = !available.includes(count);
-    radio.checked = count === selected;
-    radio.addEventListener('change', () => {
+  const choice = createRoundChoice({
+    options: rules.roundOptions,
+    isAvailable: (count) => available.includes(count),
+    onChange: (count) => {
       selected = count;
-    });
-    label.append(radio, element('span', '', count));
-    choice.append(label);
-  }
+    },
+  });
+  choice.select(selected);
 
   const start = element('button', 'main-button', 'Начать игру');
   start.disabled = available.length === 0;
   form.append(
-    element('h1', '', 'Угадай аниме по персонажам'),
+    element('h1', '', 'Игра на одном компьютере'),
     element('p', 'muted', 'Карточки открываются от сложной к лёгкой. Узнали аниме — жмите ПРОБЕЛ.'),
-    choice,
+    choice.node,
   );
   if (available.length < rules.roundOptions.length) {
     form.append(element('p', 'muted', `Часть вариантов недоступна: в базе пока только ${animeCount} аниме.`));
   }
-  form.append(start);
-  if (extraButton) {
-    const button = element('button', 'small-button', extraButton.text);
-    button.type = 'button';
-    button.addEventListener('click', extraButton.onClick);
-    form.append(button);
-  }
+  form.append(start, ...extraButtons.map(({ text, onClick }) => smallButton(text, onClick)));
   form.addEventListener('submit', (event) => {
     event.preventDefault();
     onStart(selected);

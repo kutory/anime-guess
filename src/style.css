@@ -304,7 +304,7 @@ h2 {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 24px;
+  gap: 20px;
   text-align: center;
 }
 
@@ -410,6 +410,76 @@ h2 {
   color: var(--color-text-muted);
   font: inherit;
   cursor: pointer;
+}
+
+/* Ник и лобби */
+.text-input {
+  min-width: 0;
+  height: 48px;
+  padding: 0 14px;
+  border: 2px solid var(--color-card-border);
+  border-radius: 10px;
+  outline: none;
+  background: var(--color-input);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 1.1rem;
+}
+
+.text-input:focus {
+  border-color: var(--color-input-border);
+}
+
+.nick-label {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+  max-width: 320px;
+  text-align: left;
+}
+
+.form-message {
+  min-height: 1.4em;
+}
+
+.link-row,
+.player-list {
+  width: 100%;
+  max-width: 520px;
+}
+
+.link-row,
+.button-row {
+  display: flex;
+  gap: 8px;
+}
+
+.link-row .text-input {
+  flex: 1;
+}
+
+.player-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.player-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--color-card-border);
+}
+
+.player-nick {
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+
+.player-ready {
+  color: var(--color-easy);
+  font-weight: 600;
 }
 
 /* Финал: в быстром одна большая карточка, очков за карточки нет */

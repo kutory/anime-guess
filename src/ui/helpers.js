@@ -26,3 +26,10 @@ export function characterName({ name }) {
 export function formatScore(score) {
   return String(score).replace('-', '−');
 }
+
+export function smallButton(text, onClick) {
+  const button = element('button', 'small-button', text);
+  button.type = 'button';
+  button.addEventListener('click', onClick);
+  return button;
+}
