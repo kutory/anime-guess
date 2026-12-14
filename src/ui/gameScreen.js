@@ -1,6 +1,7 @@
 // Экран игры. Только показывает состояние из src/game, сам ничего не решает.
 
 import { hasAfkWarning, isFinalNext } from '../game/game.js';
+import { rememberPlayed } from '../game/history.js';
 import { createAnswerBox } from './answerBox.js';
 import { animeTitles, characterName, element, setText } from './helpers.js';
 import { createScoreTable } from './scoreTable.js';
@@ -59,6 +60,7 @@ export function createGameScreen(root, { rules, players, playerNames, search, on
     const { round } = game;
     if (anime !== preloaded) {
       preloaded = anime;
+      rememberPlayed(anime.id); // у каждого игрока: хостом в следующий раз может быть любой
       preloadPictures(anime, nextAnime);
     }
     setText(roundLabel, roundText(game));

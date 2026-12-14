@@ -3,6 +3,7 @@
 import { createTestFinal, TEST_PLAYERS } from './dev/testFinal.js';
 import { createGame, advanceGame, nextAnimeId, pressGameBuzzer, submitGameAnswer } from './game/game.js';
 import { classicRules } from './game/modes/classic.js';
+import { loadPlayed } from './game/history.js';
 import { createSearch } from './game/search.js';
 import { startOnlineFlow } from './onlineFlow.js';
 import { listenToBuzzer } from './ui/buzzer.js';
@@ -42,7 +43,7 @@ function showSetup(animeList) {
     animeCount: animeList.length,
     onStart: (totalRounds) => {
       const playerIds = SOLO_PLAYERS.map(({ id }) => id);
-      playGame(animeList, SOLO_PLAYERS, createGame({ rules: classicRules, animeIds, playerIds, totalRounds, now: Date.now() }));
+      playGame(animeList, SOLO_PLAYERS, createGame({ rules: classicRules, animeIds, playerIds, totalRounds, now: Date.now(), recentIds: loadPlayed() }));
     },
     extraButtons: [
       { text: 'На главную', onClick: () => showStart(animeList) },

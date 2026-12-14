@@ -12,10 +12,11 @@
 // 'round' и 'reveal', а в final лежит { number, isDecisive, finalistIds, winnerId }.
 // Очки в финале не меняются, пропуски (AFK) не считаются.
 
+import { freshFirst } from './history.js';
 import { createRound, advance, pressBuzzer, removeFromRound, submitAnswer } from './round.js';
 
 // animeIds - номера всех аниме из базы. random можно подменить в тестах.
-export function createGame({ rules, animeIds, playerIds, totalRounds = rules.defaultRounds, now, random = Math.random }) {
+export function createGame({ rules, animeIds, playerIds, totalRounds = rules.defaultRounds, now, random = Math.random, recentIds = [] }) {
   if (!rules.roundOptions.includes(totalRounds)) {
     throw new Error(`Недопустимое число раундов: ${totalRounds}`);
   }
@@ -24,7 +25,8 @@ export function createGame({ rules, animeIds, playerIds, totalRounds = rules.def
     throw new Error(`Не хватает аниме: нужно ${totalRounds}, в базе ${uniqueIds.length}`);
   }
 
-  const shuffledIds = shuffle(uniqueIds, random);
+  // Недавно сыгранные уходят в конец очереди.
+  const shuffledIds = freshFirst(shuffle(uniqueIds, random), recentIds);
   const chosenIds = shuffledIds.slice(0, totalRounds);
   return {
     rules,
