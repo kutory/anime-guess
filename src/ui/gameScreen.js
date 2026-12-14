@@ -55,11 +55,11 @@ export function createGameScreen(root, { rules, players, playerNames, search, on
 
   let preloaded; // аниме, картинки которого уже загружаются
 
-  return function render(game, anime, now, { awayIds = [], notice = '', isPaused = false } = {}) {
+  return function render(game, anime, now, { nextAnime, awayIds = [], notice = '', isPaused = false } = {}) {
     const { round } = game;
     if (anime !== preloaded) {
       preloaded = anime;
-      preloadPictures(anime);
+      preloadPictures(anime, nextAnime);
     }
     setText(roundLabel, roundText(game));
 
@@ -148,18 +148,45 @@ function createCard({ id, points }) {
 function createPicture(character) {
   const placeholder = element('span', 'card-placeholder', 'Нет картинки');
   if (!character.image) return placeholder;
-  const image = element('img', 'card-image');
-  image.src = character.image;
-  image.alt = ''; // имя в описании было бы подсказкой
+  const image = takePicture(character.image);
   image.addEventListener('error', () => image.replaceWith(placeholder));
   return image;
 }
 
-// Загружает картинки раунда заранее, чтобы карточки открывались без задержки.
-function preloadPictures(anime) {
-  for (const { image } of Object.values(anime.characters)) {
-    if (image) new Image().src = image;
-  }
+// Картинки этого и следующего раунда: { адрес: картинка }. Загружаются заранее, чтобы
+// карточки открывались без задержки.
+let pictures = new Map();
+
+function preloadPictures(anime, nextAnime) {
+  const previous = pictures;
+  pictures = new Map();
+  const load = (someAnime) =>
+    Object.values(someAnime?.characters ?? {})
+      .filter(({ image }) => image)
+      .map(({ image }) => {
+        const picture = previous.get(image) ?? newPicture(image);
+        pictures.set(image, picture);
+        return picture.decode().catch(() => {}); // не загрузилась: попробуем ещё раз при показе
+      });
+  // Сначала картинки этого раунда, чтобы следующие им не мешали.
+  const current = pictures;
+  Promise.all(load(anime)).then(() => {
+    if (pictures === current) load(nextAnime);
+  });
+}
+
+function takePicture(src) {
+  const ready = pictures.get(src);
+  const hasFailed = ready?.complete && ready.naturalWidth === 0;
+  return ready && !hasFailed ? ready : newPicture(src);
+}
+
+function newPicture(src) {
+  const image = element('img', 'card-image');
+  image.alt = ''; // имя в описании было бы подсказкой
+  image.decoding = 'sync'; // показать сразу вместе с карточкой
+  image.src = src;
+  return image;
 }
 
 function cardMsLeft(round, now) {

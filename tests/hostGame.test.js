@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { classicRules } from '../src/game/modes/classic.js';
-import { createGame } from '../src/game/game.js';
-import { canPress, packState, turnKey, unpackState, updateHostGame, WAIT_MS } from '../src/online/hostGame.js';
+import { createGame, nextAnimeId, updateConnected } from '../src/game/game.js';
+import { canPress, packState, predictGame, turnKey, unpackState, updateHostGame, WAIT_MS } from '../src/online/hostGame.js';
 
 const START = 1_000_000;
 const { cardMs, answerMs, revealMs } = classicRules;
@@ -103,4 +103,38 @@ test('состояние переживает дорогу через базу',
   const later = START + cardMs * 2 + WAIT_MS;
   assert.deepEqual(updateHostGame(copy.game, undefined, later), updateHostGame(game, undefined, later));
   assert.ok(packState(game, {}).length < 20_000 / 2);
+});
+
+test('состояние от хоста задержалось: карточка открывается вовремя, но только одна', () => {
+  const game = newGame();
+  assert.equal(predictGame(game, START + cardMs - 1), game);
+  const shown = predictGame(game, START + cardMs);
+  assert.equal(shown.round.openCards, 2);
+  assert.equal(shown.round.deadline, START + cardMs * 2);
+  assert.equal(turnKey(shown), turnKey(game)); // нажатие засчитается в том же ходе
+  assert.equal(predictGame(game, START + cardMs * 2 + 100).round.openCards, 2);
+  // Хост потом приходит к тому же самому.
+  assert.deepEqual(updateHostGame(game, undefined, START + cardMs + WAIT_MS), shown);
+});
+
+test('показ ответа, таблица и следующий раунд тоже не ждут хоста', () => {
+  const reveal = updateHostGame(newGame(), undefined, START + cardMs * 4 + WAIT_MS);
+  assert.equal(reveal.phase, 'reveal');
+  const scoreboard = predictGame(reveal, reveal.deadline);
+  assert.equal(scoreboard.phase, 'scoreboard');
+  const round = predictGame(scoreboard, scoreboard.deadline);
+  assert.equal(round.phase, 'round');
+  assert.equal(round.roundNumber, 2);
+  assert.equal(round.round.animeId, nextAnimeId(reveal));
+});
+
+test('конец раунда, ответ, пауза и победа: решает только хост', () => {
+  const lastCard = updateHostGame(newGame(), undefined, START + cardMs * 3 + WAIT_MS);
+  assert.equal(predictGame(lastCard, START + cardMs * 5), lastCard);
+  const answering = updateHostGame(newGame(), { '1-0-0-0': press('a', START + 1000) }, START + 1100);
+  assert.equal(predictGame(answering, START + 1000 + answerMs + 5000), answering);
+  const paused = updateConnected(newGame(), ['a'], START + 1000);
+  assert.equal(predictGame(paused, START + cardMs), paused);
+  const last = { ...newGame(), phase: 'scoreboard', roundNumber: 5, deadline: START, scores: { a: 4, b: 0 } };
+  assert.equal(predictGame(last, START + 100), last);
 });

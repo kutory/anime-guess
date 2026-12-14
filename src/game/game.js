@@ -102,6 +102,12 @@ export function pressGameBuzzer(game, playerId, now) {
   };
 }
 
+// Аниме, которое, скорее всего, будет следующим: его картинки можно загрузить заранее.
+// undefined, если следующего нет.
+export function nextAnimeId({ final, animeIds, finalAnimeIds, roundNumber }) {
+  return final ? finalAnimeIds[final.number] : animeIds[roundNumber] ?? finalAnimeIds[0];
+}
+
 // Нужно ли показывать игроку предупреждение об AFK.
 export function hasAfkWarning(game, playerId) {
   return (

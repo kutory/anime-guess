@@ -1,7 +1,8 @@
 // Экран игры по сети: показывает состояние из базы и отправляет действия игрока.
 // Кто и как ведёт игру, решает online/gameSession.js.
 import { createGameSession } from './online/gameSession.js';
-import { canPress, turnKey } from './online/hostGame.js';
+import { canPress, predictGame, turnKey } from './online/hostGame.js';
+import { nextAnimeId } from './game/game.js';
 import { createSearch } from './game/search.js';
 import { listenToBuzzer } from './ui/buzzer.js';
 import { createGameScreen } from './ui/gameScreen.js';
@@ -74,8 +75,9 @@ export function createOnlineGame(root, { rules, animeList, playerId, connection,
       },
     });
     const stopBuzzer = listenToBuzzer(players, () => {
-      const turn = turnKey(game);
-      if (isPaused() || !canPress(game, playerId) || pressedTurn === turn) return;
+      const shown = shownGame();
+      const turn = turnKey(shown);
+      if (isPaused() || !canPress(shown, playerId) || pressedTurn === turn) return;
       pressedTurn = turn;
       connection.press(turn, playerId).catch(() => {
         pressedTurn = null;
@@ -83,6 +85,16 @@ export function createOnlineGame(root, { rules, animeList, playerId, connection,
     });
 
     const isPaused = () => !isConnected || session.pausedAt() !== null || game.pausedAt !== null;
+
+    // На паузе таймеры стоят.
+    const shownTime = () => game.pausedAt ?? session.pausedAt() ?? connection.serverNow();
+
+    // Карточку открываем сразу, как истёк таймер, не дожидаясь хоста. Но если игрок уже
+    // нажал пробел, ждём: иначе он увидел бы следующую карточку до своего ответа.
+    function shownGame() {
+      const isAnswering = game.phase === 'round' && pressedTurn === turnKey(game);
+      return isAnswering ? game : predictGame(game, shownTime());
+    }
 
     // Кто отключился и когда: { id: время }. Хоста в этот список внёс бы он сам,
     // поэтому, пока его нет, добавляем его здесь.
@@ -106,9 +118,9 @@ export function createOnlineGame(root, { rules, animeList, playerId, connection,
     function draw() {
       const now = connection.serverNow();
       const away = game.phase === 'finished' ? {} : findAway();
-      // На паузе таймеры стоят.
-      const shownAt = game.pausedAt ?? session.pausedAt() ?? now;
-      render(game, animeById.get(game.round.animeId), shownAt, {
+      const shown = shownGame();
+      render(shown, animeById.get(shown.round.animeId), shownTime(), {
+        nextAnime: animeById.get(nextAnimeId(shown)),
         awayIds: Object.keys(away),
         notice: noticeText(away, now),
         isPaused: isPaused(),

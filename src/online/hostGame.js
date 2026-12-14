@@ -43,6 +43,20 @@ export function canPress({ phase, round }, playerId) {
   );
 }
 
+// Что показать игроку, пока новое состояние от хоста ещё в пути: если таймер истёк,
+// сам открывает следующую карточку или экран. Только на один шаг вперёд. Чем закончится
+// раунд или ответ, решает хост, поэтому этого не предсказывает.
+export function predictGame(game, now) {
+  if (game.phase === 'finished' || game.pausedAt !== null) return game;
+  const { round } = game;
+  const isRound = game.phase === 'round';
+  if (isRound && (round.phase !== 'cards' || round.openCards === round.rules.cards.length)) return game;
+  const deadline = isRound ? round.deadline : game.deadline;
+  if (now < deadline) return game;
+  const next = advanceGame(game, deadline);
+  return next.phase === 'finished' ? game : next;
+}
+
 // Применяет обрывы связи, действия игроков и прошедшее время. Если ничего
 // не случилось, возвращает тот же самый объект.
 export function updateHostGame(game, turns, now, connectedIds = game.playerIds) {

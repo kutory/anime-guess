@@ -1,7 +1,7 @@
 // Отсюда начинается программа: загружает базу аниме, переключает экраны
 // (ник и лобби, выбор раундов, игра, победитель) и связывает логику (src/game) с экраном (src/ui).
 import { createTestFinal, TEST_PLAYERS } from './dev/testFinal.js';
-import { createGame, advanceGame, pressGameBuzzer, submitGameAnswer } from './game/game.js';
+import { createGame, advanceGame, nextAnimeId, pressGameBuzzer, submitGameAnswer } from './game/game.js';
 import { classicRules } from './game/modes/classic.js';
 import { createSearch } from './game/search.js';
 import { startOnlineFlow } from './onlineFlow.js';
@@ -75,7 +75,7 @@ function playGame(animeList, players, startingGame) {
     const now = Date.now();
     game = advanceGame(game, now);
     // Рисуем и последний кадр: он закрывает поле ответа и выключает микрофон.
-    render(game, animeById.get(game.round.animeId), now);
+    render(game, animeById.get(game.round.animeId), now, { nextAnime: animeById.get(nextAnimeId(game)) });
     if (game.phase !== 'finished') {
       requestAnimationFrame(frame);
       return;
