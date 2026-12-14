@@ -86,10 +86,10 @@ test('при ничьей начинается финал', () => {
   }
   assert.deepEqual(game.scores, { a: -10, b: -10 });
   assert.equal(game.final.number, 1);
-  assert.equal(turnKey(game), '5-1-0-0');
+  assert.equal(turnKey(game), '10-1-0-0');
 
   const at = game.round.deadline - 1000;
-  const won = updateHostGame(game, { '5-1-0-0': { ...press('b', at), answer: { animeId: game.round.animeId, at: at + 500 } } }, at + 600);
+  const won = updateHostGame(game, { '10-1-0-0': { ...press('b', at), answer: { animeId: game.round.animeId, at: at + 500 } } }, at + 600);
   assert.equal(won.final.winnerId, 'b');
   const end = updateHostGame(won, undefined, at + 500 + revealMs + WAIT_MS);
   assert.equal(end.phase, 'finished');
