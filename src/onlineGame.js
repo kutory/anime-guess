@@ -93,6 +93,7 @@ export function createOnlineGame(root, { rules, animeList, playerId, connection,
     }
 
     function noticeText(away, now) {
+      if (game.phase === 'finished') return '';
       if (!isConnected) return 'Связь пропала. Возвращаем вас в игру…';
       const awayIds = Object.keys(away);
       if (game.playerIds.length - awayIds.length < 2) {

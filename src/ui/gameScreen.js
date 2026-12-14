@@ -180,7 +180,9 @@ function roundText({ final, rules, roundNumber, totalRounds }) {
   return final.isDecisive ? 'Решающий финал' : `Финал ${final.number} из ${rules.final.quickCount}`;
 }
 
-function statusText(game, players, playerNames, now) {
+// Строка под карточками. Игра может закончиться посреди раунда, тогда итога раунда ещё нет.
+export function statusText(game, players, playerNames, now) {
+  if (game.phase === 'finished') return '';
   if (game.phase === 'round') return roundStatus(game, players, playerNames, now);
   if (game.final) return finalResultText(game, playerNames, now);
 

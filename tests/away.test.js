@@ -5,6 +5,7 @@ import {
   advanceGame, createGame, pressGameBuzzer, restartRound, shiftDeadlines, submitGameAnswer, updateConnected,
 } from '../src/game/game.js';
 import { classicRules } from '../src/game/modes/classic.js';
+import { statusText } from '../src/ui/gameScreen.js';
 
 const ANIME = Array.from({ length: 30 }, (_, i) => i + 1);
 const { awayRemoveMs, cardMs, revealMs, scoreboardMs } = classicRules;
@@ -119,4 +120,14 @@ test('сдвиг таймеров и раунд заново не меняют �
   assert.equal(again.round.deadline, 9000 + cardMs);
   assert.equal(again.round.animeId, wrong.round.animeId);
   assert.equal(again.restarts, 1);
+});
+
+test('победа посреди раунда и посреди финала: последний кадр рисуется без ошибки', () => {
+  const players = [{ id: 'a', name: 'Аня', keyName: 'ПРОБЕЛ' }];
+  const paused = updateConnected(newGame(['a', 'b']), ['a'], 1000);
+  const won = updateConnected(paused, ['a'], 1000 + awayRemoveMs);
+  assert.equal(won.round.result, null);
+  assert.equal(statusText(won, players, { a: 'Аня', b: 'Боря' }, 0), '');
+  const inFinal = { ...won, final: { number: 1, isDecisive: false, winnerId: 'a' } };
+  assert.equal(statusText(inFinal, players, { a: 'Аня', b: 'Боря' }, 0), '');
 });
