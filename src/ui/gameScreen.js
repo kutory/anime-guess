@@ -137,6 +137,8 @@ function createCard({ id, points }) {
       shown = character;
       shownWithName = withName;
       node.classList.toggle('is-open', character !== null);
+      // Размытый фон позади картинки рисует style.css.
+      body.style.setProperty('--picture', character?.image ? `url("${character.image}")` : 'none');
       body.replaceChildren(character ? createPicture(character) : element('span', 'card-closed', '?'));
       if (withName && character) body.append(element('span', 'card-name', characterName(character)));
     },

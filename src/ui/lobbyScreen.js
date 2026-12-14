@@ -76,7 +76,9 @@ function createPlayerRow({ id, nick, ready, isHost }, playerId) {
   const name = element('span', 'player-nick', nick);
   if (id === playerId) name.append(element('span', 'muted', ' (вы)'));
   const state = isHost ? 'Хост' : ready ? 'Готов' : 'Не готов';
-  row.append(name, element('span', ready && !isHost ? 'player-ready' : 'muted', state));
+  const avatar = element('span', 'avatar', [...nick][0]?.toUpperCase());
+  avatar.setAttribute('aria-hidden', 'true');
+  row.append(avatar, name, element('span', `player-state ${ready && !isHost ? 'player-ready' : 'muted'}`, state));
   return row;
 }
 

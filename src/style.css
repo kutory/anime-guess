@@ -1,41 +1,30 @@
+/* Стиль «Манга-битва»: тёмный фон в точку, толстые белые рамки, красный и жёлтый. */
 /* Все цвета игры лежат здесь. Чтобы сменить тему, меняйте только этот блок. */
 :root {
   color-scheme: dark;
-  --color-bg: #14161c;
-  --color-text: #e8eaf0;
-  --color-text-muted: #9aa1b2;
+  --color-bg: #111013;
+  --color-dot: #35323b;
+  --color-surface: #1c1a20;
+  --color-text: #f5f0e4;
+  --color-text-muted: #b7b1a6;
+  --color-ink: #111013;
+  --color-paper: #f5f0e4;
+  --color-red: #ff3b30;
+  --color-red-dark: #c4180f;
+  --color-yellow: #ffd60a;
+  --color-gray: #6b6672;
+  --color-ray: #26232b;
+  --color-ray-gap: #17151a;
+  --color-warning: #ffb02e;
 
-  --color-card: #1e212a;
-  --color-card-border: #323744;
-  --color-card-closed: #4d5467;
+  /* Цвет уровня: заголовок карточки и тень */
+  --color-hard: #ff3b30;
+  --color-medium: #ff9500;
+  --color-easy: #ffd60a;
+  --color-super-easy: #f5f0e4;
 
-  --color-timer: #5aa9e6;
-  --color-timer-paused: #6c7489;
-  --color-timer-track: #262a35;
-
-  --color-input: #1e212a;
-  --color-input-border: #5aa9e6;
-  --color-option-selected: #2c3a4d;
-
-  --color-button: #5aa9e6;
-  --color-button-text: #10151c;
-  --color-warning: #f2b05e;
-
-  --color-microphone-on: #e5484d;
-  --color-microphone-on-text: #ffffff;
-  --color-microphone-disabled: #4d5467;
-
-  /* Цвет уровня: заголовок карточки и рамка */
-  --color-hard: #f07178;
-  --color-medium: #f2b05e;
-  --color-easy: #8fce7e;
-  --color-super-easy: #6cc5d9;
-
-  /* Фон заглушки, пока нет картинки */
-  --color-hard-fill: #4a2429;
-  --color-medium-fill: #493820;
-  --color-easy-fill: #2b4227;
-  --color-super-easy-fill: #213f47;
+  --font-title: 'Dela Gothic One', 'Segoe UI Black', system-ui, sans-serif;
+  --font-text: 'Rubik', 'Segoe UI', system-ui, sans-serif;
 }
 
 * {
@@ -44,9 +33,9 @@
 
 body {
   margin: 0;
-  background: var(--color-bg);
+  background: radial-gradient(var(--color-dot) 1.4px, transparent 1.6px) 0 0 / 14px 14px, var(--color-bg);
   color: var(--color-text);
-  font-family: 'Segoe UI', system-ui, sans-serif;
+  font-family: var(--font-text);
 }
 
 #app {
@@ -54,10 +43,17 @@ body {
   flex-direction: column;
   gap: 16px;
   height: 100vh;
+  height: 100dvh;
   min-height: 480px;
   max-width: 960px;
   margin: 0 auto;
   padding: 16px;
+}
+
+/* Экраны меню могут быть выше окна: тогда страница прокручивается. */
+#app:has(> .panel:only-child) {
+  height: auto;
+  min-height: 100vh;
 }
 
 p,
@@ -66,31 +62,50 @@ h2 {
   margin: 0;
 }
 
+h1,
+h2 {
+  font-family: var(--font-title);
+  font-weight: 400;
+}
+
 /* Полоса-таймер */
 .top-labels {
   display: flex;
+  align-items: center;
   justify-content: space-between;
   gap: 16px;
   margin-bottom: 8px;
-  color: var(--color-text-muted);
   font-variant-numeric: tabular-nums;
 }
 
+.round-label {
+  padding: 2px 12px;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-title);
+  transform: rotate(-2deg);
+}
+
+.timer-text {
+  color: var(--color-text-muted);
+  text-align: right;
+}
+
 .timer {
-  height: 12px;
+  height: 20px;
   overflow: hidden;
-  border-radius: 6px;
-  background: var(--color-timer-track);
+  border: 3px solid var(--color-paper);
+  background: var(--color-ink);
 }
 
 .timer-fill {
   height: 100%;
-  background: var(--color-timer);
+  background: repeating-linear-gradient(-45deg, var(--color-red) 0 12px, var(--color-red-dark) 12px 24px);
   transform-origin: left;
 }
 
 .timer.is-paused .timer-fill {
-  background: var(--color-timer-paused);
+  background: var(--color-gray);
 }
 
 /* Карточки */
@@ -98,46 +113,43 @@ h2 {
   display: grid;
   flex: 1;
   grid-template: repeat(2, minmax(0, 1fr)) / repeat(2, minmax(0, 1fr));
-  gap: 16px;
+  gap: 18px;
   min-height: 0;
+  padding: 0 7px 7px 0; /* место под тени */
 }
 
 .card {
   --level: var(--color-hard);
-  --level-fill: var(--color-hard-fill);
   display: flex;
   flex-direction: column;
+  min-height: 0;
   overflow: hidden;
-  border: 2px solid var(--color-card-border);
-  border-radius: 12px;
-  background: var(--color-card);
+  border: 4px solid var(--color-paper);
+  background: var(--color-ink);
+  box-shadow: 7px 7px 0 var(--level);
 }
 
 .card[data-level='medium'] {
   --level: var(--color-medium);
-  --level-fill: var(--color-medium-fill);
 }
 
 .card[data-level='easy'] {
   --level: var(--color-easy);
-  --level-fill: var(--color-easy-fill);
 }
 
 .card[data-level='superEasy'] {
   --level: var(--color-super-easy);
-  --level-fill: var(--color-super-easy-fill);
-}
-
-.card.is-open {
-  border-color: var(--level);
 }
 
 .card-title {
   display: flex;
   justify-content: space-between;
-  padding: 10px 14px;
-  color: var(--level);
-  font-size: 1.1rem;
+  gap: 8px;
+  padding: 8px 12px;
+  border-bottom: 4px solid var(--color-paper);
+  background: var(--level);
+  color: var(--color-ink);
+  font-size: 1rem;
 }
 
 .card-body {
@@ -146,23 +158,43 @@ h2 {
   flex: 1;
   place-items: center;
   min-height: 0;
+  overflow: hidden;
+  background: repeating-conic-gradient(var(--color-ray) 0 6deg, var(--color-ray-gap) 6deg 12deg);
+}
+
+/* Размытая копия картинки по краям, чтобы не было пустых полос. */
+.card.is-open .card-body::before {
+  content: '';
+  position: absolute;
+  inset: -24px;
+  background: var(--picture, none) center / cover;
+  filter: blur(16px) brightness(0.45);
 }
 
 .card-closed {
-  color: var(--color-card-closed);
-  font-size: 4rem;
-  font-weight: 700;
+  display: grid;
+  place-items: center;
+  height: min(60%, 110px);
+  aspect-ratio: 1;
+  border: 5px solid var(--color-ink);
+  border-radius: 50%;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-title);
+  font-size: 2.8rem;
 }
 
 .card-placeholder {
+  position: relative;
   display: grid;
   place-items: center;
   width: 100%;
   height: 100%;
   padding: 12px;
-  background: var(--level-fill);
-  font-size: 1.5rem;
-  font-weight: 600;
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+  font-size: 1.3rem;
+  font-weight: 700;
   text-align: center;
 }
 
@@ -172,11 +204,19 @@ h2 {
   width: 100%;
   height: 100%;
   object-fit: contain;
+  animation: pop 0.35s ease-out;
+}
+
+@keyframes pop {
+  from {
+    transform: scale(1.18);
+  }
 }
 
 .status {
   min-height: 1.5em;
   font-size: 1.2rem;
+  font-weight: 700;
   text-align: center;
   font-variant-numeric: tabular-nums;
 }
@@ -205,21 +245,20 @@ h2 {
   width: 48px;
   height: 48px;
   padding: 0;
-  border: 2px solid var(--color-card-border);
-  border-radius: 10px;
-  background: var(--color-input);
-  color: var(--color-text);
+  border: 3px solid var(--color-ink);
+  background: var(--color-yellow);
+  color: var(--color-ink);
   cursor: pointer;
 }
 
 .answer-microphone.is-on {
-  border-color: var(--color-microphone-on);
-  background: var(--color-microphone-on);
-  color: var(--color-microphone-on-text);
+  border-color: var(--color-paper);
+  background: var(--color-red);
+  color: var(--color-paper);
 }
 
 .answer-microphone:disabled {
-  color: var(--color-microphone-disabled);
+  background: var(--color-gray);
   cursor: not-allowed;
 }
 
@@ -237,16 +276,24 @@ h2 {
   min-width: 0;
   height: 48px;
   padding: 0 14px;
-  border: 2px solid var(--color-input-border);
-  border-radius: 10px;
+  border: 3px solid var(--color-ink);
+  border-radius: 0;
   outline: none;
-  background: var(--color-input);
-  color: var(--color-text);
+  background: var(--color-paper);
+  box-shadow: 0 0 0 3px var(--color-paper);
+  color: var(--color-ink);
   font: inherit;
   font-size: 1.2rem;
 }
 
-.answer-input::placeholder,
+.answer-input:focus {
+  box-shadow: 0 0 0 3px var(--color-yellow);
+}
+
+.answer-input::placeholder {
+  color: var(--color-gray);
+}
+
 .answer-option-second,
 .answer-empty {
   color: var(--color-text-muted);
@@ -262,7 +309,7 @@ h2 {
   height: 36px;
   padding: 0 14px;
   overflow: hidden;
-  border-radius: 8px;
+  background: var(--color-surface);
   line-height: 36px;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -270,7 +317,12 @@ h2 {
 }
 
 .answer-option[aria-selected='true'] {
-  background: var(--color-option-selected);
+  background: var(--color-paper);
+  color: var(--color-ink);
+}
+
+.answer-option[aria-selected='true'] .answer-option-second {
+  color: var(--color-gray);
 }
 
 .answer-option-second {
@@ -288,24 +340,46 @@ h2 {
   text-align: center;
 }
 
+.reveal-title {
+  padding: 0 8px;
+  background: var(--color-red);
+  color: #fff;
+}
+
 .card-name {
   position: absolute;
   inset: auto 0 0;
   padding: 6px 12px;
-  background: var(--color-card);
-  font-weight: 600;
+  border-top: 3px solid var(--color-ink);
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-weight: 700;
   text-align: center;
 }
 
 /* Экраны до игры, между раундами и после игры */
 .panel {
   display: flex;
-  flex: 1;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 20px;
+  align-self: center;
+  gap: 18px;
+  width: calc(100% - 10px);
+  max-width: 600px;
+  margin: auto 0;
+  padding: 28px 24px;
+  border: 4px solid var(--color-paper);
+  background: var(--color-surface);
+  box-shadow: 10px 10px 0 var(--color-red);
   text-align: center;
+}
+
+.panel h1 {
+  font-size: clamp(1.7rem, 6vw, 2.6rem);
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+  text-shadow: 4px 4px 0 var(--color-red);
+  transform: rotate(-2deg);
 }
 
 .muted {
@@ -320,7 +394,7 @@ h2 {
 .round-choice {
   display: flex;
   justify-content: center;
-  gap: 12px;
+  gap: 14px;
   margin: 0;
   padding: 0;
   border: 0;
@@ -341,41 +415,51 @@ h2 {
   display: grid;
   place-items: center;
   width: 80px;
-  height: 64px;
-  border: 2px solid var(--color-card-border);
-  border-radius: 12px;
-  background: var(--color-card);
-  font-size: 1.5rem;
-  font-weight: 600;
+  height: 60px;
+  border: 3px solid var(--color-paper);
+  background: var(--color-ink);
+  font-family: var(--font-title);
+  font-size: 1.4rem;
   cursor: pointer;
 }
 
 .round-option input:checked + span {
-  border-color: var(--color-button);
-  background: var(--color-option-selected);
+  background: var(--color-yellow);
+  box-shadow: 5px 5px 0 var(--color-red);
+  color: var(--color-ink);
 }
 
 .round-option input:focus-visible + span,
-.main-button:focus-visible {
-  outline: 2px solid var(--color-text);
-  outline-offset: 2px;
+.main-button:focus-visible,
+.small-button:focus-visible {
+  outline: 3px solid var(--color-yellow);
+  outline-offset: 3px;
 }
 
 .round-option input:disabled + span {
-  color: var(--color-card-closed);
+  border-color: var(--color-gray);
+  color: var(--color-gray);
   cursor: not-allowed;
 }
 
 .main-button {
-  padding: 14px 32px;
-  border: 0;
-  border-radius: 12px;
-  background: var(--color-button);
-  color: var(--color-button-text);
-  font: inherit;
-  font-size: 1.2rem;
-  font-weight: 600;
+  padding: 14px 40px;
+  border: 3px solid var(--color-paper);
+  background: var(--color-red);
+  box-shadow: 6px 6px 0 var(--color-paper);
+  color: #fff;
+  font-family: var(--font-title);
+  font-size: 1.15rem;
   cursor: pointer;
+}
+
+.main-button:hover:enabled {
+  filter: brightness(1.12);
+}
+
+.main-button:active:enabled {
+  box-shadow: 2px 2px 0 var(--color-paper);
+  transform: translate(4px, 4px);
 }
 
 .main-button:disabled {
@@ -385,31 +469,54 @@ h2 {
 
 .score-table {
   width: 100%;
-  max-width: 420px;
-  border-collapse: collapse;
-  font-size: 1.2rem;
+  max-width: 440px;
+  border-collapse: separate;
+  border-spacing: 0 8px;
+  counter-reset: place;
+  font-size: 1.15rem;
+}
+
+.score-table tr {
+  counter-increment: place;
 }
 
 .score-table td {
   padding: 10px 14px;
-  border-bottom: 1px solid var(--color-card-border);
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-weight: 700;
+  overflow-wrap: anywhere;
   text-align: left;
 }
 
+.score-table td:first-child::before {
+  content: counter(place) '. ';
+  font-family: var(--font-title);
+}
+
+.score-table tr:first-child td {
+  background: var(--color-yellow);
+}
+
 .score-table .score {
-  font-weight: 700;
+  font-family: var(--font-title);
+  font-weight: 400;
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
 
 .small-button {
-  padding: 8px 16px;
-  border: 1px solid var(--color-card-border);
-  border-radius: 8px;
-  background: none;
-  color: var(--color-text-muted);
+  padding: 9px 16px;
+  border: 2px solid var(--color-paper);
+  background: var(--color-ink);
+  color: var(--color-text);
   font: inherit;
   cursor: pointer;
+}
+
+.small-button:hover {
+  background: var(--color-paper);
+  color: var(--color-ink);
 }
 
 /* Ник и лобби */
@@ -417,22 +524,23 @@ h2 {
   min-width: 0;
   height: 48px;
   padding: 0 14px;
-  border: 2px solid var(--color-card-border);
-  border-radius: 10px;
+  border: 3px solid var(--color-ink);
+  border-radius: 0;
   outline: none;
-  background: var(--color-input);
-  color: var(--color-text);
+  background: var(--color-paper);
+  box-shadow: 0 0 0 3px var(--color-paper);
+  color: var(--color-ink);
   font: inherit;
   font-size: 1.1rem;
 }
 
 .text-input:focus {
-  border-color: var(--color-input-border);
+  box-shadow: 0 0 0 3px var(--color-yellow);
 }
 
 .nick-label {
   display: grid;
-  gap: 8px;
+  gap: 10px;
   width: 100%;
   max-width: 320px;
   text-align: left;
@@ -451,7 +559,9 @@ h2 {
 .link-row,
 .button-row {
   display: flex;
-  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
 }
 
 .link-row .text-input {
@@ -459,6 +569,8 @@ h2 {
 }
 
 .player-list {
+  display: grid;
+  gap: 10px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -466,20 +578,49 @@ h2 {
 
 .player-row {
   display: flex;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 10px 14px;
-  border-bottom: 1px solid var(--color-card-border);
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  border: 3px solid var(--color-ink);
+  background: var(--color-paper);
+  box-shadow: 4px 4px 0 #000;
+  color: var(--color-ink);
+}
+
+.avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--color-ink);
+  color: var(--color-paper);
+  font-family: var(--font-title);
 }
 
 .player-nick {
+  flex: 1;
   overflow-wrap: anywhere;
   text-align: left;
 }
 
-.player-ready {
-  color: var(--color-easy);
-  font-weight: 600;
+.player-row .muted {
+  color: var(--color-gray);
+}
+
+.player-state,
+.player-row .player-state.muted {
+  padding: 2px 10px;
+  background: var(--color-ink);
+  color: var(--color-text-muted);
+  font-size: 0.8rem;
+  font-weight: 700;
+  transform: rotate(-3deg);
+}
+
+.player-row .player-state.player-ready {
+  color: var(--color-yellow);
 }
 
 /* Кто играет по сети */
@@ -487,12 +628,19 @@ h2 {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 4px 20px;
+  gap: 6px 10px;
   margin: 0;
 }
 
+.player-tag {
+  padding: 2px 10px;
+  border: 2px solid var(--color-paper);
+  background: var(--color-ink);
+  font-weight: 700;
+}
+
 .player-away {
-  color: var(--color-hard);
+  color: var(--color-red);
 }
 
 /* Финал: в быстром одна большая карточка, очков за карточки нет */
@@ -502,4 +650,47 @@ h2 {
 
 .cards.is-final .card-points {
   display: none;
+}
+
+/* Телефон */
+@media (max-width: 560px) {
+  #app {
+    gap: 10px;
+    padding: 10px;
+  }
+
+  .top-labels {
+    font-size: 0.8rem;
+  }
+
+  .cards {
+    gap: 10px;
+    padding: 0 4px 4px 0;
+  }
+
+  .card {
+    border-width: 3px;
+    box-shadow: 4px 4px 0 var(--level);
+  }
+
+  .card-title {
+    padding: 5px 8px;
+    border-bottom-width: 3px;
+    font-size: 0.7rem;
+  }
+
+  .panel {
+    padding: 22px 14px;
+    box-shadow: 6px 6px 0 var(--color-red);
+  }
+
+  .link-row .text-input {
+    flex-basis: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card-image {
+    animation: none;
+  }
 }
