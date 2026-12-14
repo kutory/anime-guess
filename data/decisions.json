@@ -42,6 +42,31 @@
       },
       "images": {}
     },
+    "269": {
+      "removed": [
+        3845,
+        909
+      ],
+      "cards": {
+        "medium": 7,
+        "easy": 6
+      },
+      "extra": {
+        "5": [
+          "https://shikimori.io/system/screenshots/original/f1c81e2a51a8ce48558f3e8eec37f4d1f322222e.jpg?1677933256"
+        ],
+        "6": [
+          "https://shikimori.io/system/screenshots/original/05c642ffc8578b481556939798726b47768f1a93.jpg?1677933236"
+        ],
+        "7": [
+          "https://shikimori.io/system/screenshots/original/de59f2858d3f65714f1bf77f1b7f871223a33484.jpg?1665411598"
+        ],
+        "1158": [
+          "https://shikimori.io/system/screenshots/original/f87af2e1650cf78f9b8db685d60b7c90723dcbf1.jpg?1688828057"
+        ]
+      },
+      "images": {}
+    },
     "1535": {
       "removed": [
         4959,
@@ -61,6 +86,50 @@
       },
       "images": {}
     },
+    "1575": {
+      "removed": [
+        1113,
+        559
+      ],
+      "cards": {
+        "hard": 1110,
+        "medium": 558
+      },
+      "extra": {
+        "417": [
+          "https://shikimori.io/system/screenshots/x332/f54d0e18c82d215ce14142f1e409a29b14e7d6ce.jpg?1519934250"
+        ],
+        "558": [
+          "https://shikimori.io/system/screenshots/x332/704f0cb106cab3695379fb8175d8fbd558e5dd63.jpg?1519934290"
+        ],
+        "1110": [
+          "https://shikimori.io/system/screenshots/original/2278e619f162180593d3054e1646bed6b11145c6.jpg?1579155603"
+        ],
+        "1111": [
+          "https://shikimori.io/system/screenshots/x332/f634a2aa065e8264511d63de93fcfb84fb518b06.jpg?1519936156"
+        ]
+      },
+      "images": {}
+    },
+    "4224": {
+      "removed": [],
+      "cards": {},
+      "extra": {
+        "12064": [
+          "https://shikimori.io/system/screenshots/original/d88e9f2ad22b61c327082ba5d8310d1c5276bd06.jpg?1453366131"
+        ],
+        "12295": [
+          "https://shikimori.io/system/screenshots/x332/103bcb2f828443fcc08c7c2e14df1af758235616.jpg?1676640720"
+        ],
+        "12307": [
+          "https://shikimori.io/system/screenshots/x332/8044cfc3f1f4ef98f70966b3d30a78a797e59e88.jpg?1676640714"
+        ],
+        "17059": [
+          "https://shikimori.io/system/screenshots/x332/3b2a1d9dee2ab44eb5e9dc7c6f394414869accd5.jpg?1676640715"
+        ]
+      },
+      "images": {}
+    },
     "5114": {
       "removed": [],
       "cards": {},
@@ -70,6 +139,25 @@
         ],
         "12": [
           "https://shikimori.io/system/screenshots/original/25ae2dc306f0552f9b8f14132567a1afd2a38dcd.jpg?1514879398"
+        ]
+      },
+      "images": {}
+    },
+    "9253": {
+      "removed": [],
+      "cards": {},
+      "extra": {
+        "34470": [
+          "https://shikimori.io/system/screenshots/original/6bf9ce8d072d986203fae0057ebbbfd26f04843d.jpg?1656764273"
+        ],
+        "35253": [
+          "https://shikimori.io/system/screenshots/original/87c4a7e63b8a464793ad8ba40ac1f28b93568756.jpg?1656764260"
+        ],
+        "35255": [
+          "https://shikimori.io/system/screenshots/original/26269ecd9452a8bb3ff355c1c9bf85383d7d5ef6.jpg?1679663933"
+        ],
+        "35257": [
+          "https://shikimori.io/system/screenshots/original/43429a20b591ebf5c0d43d6fad450760839a8ffa.jpg?1656764269"
         ]
       },
       "images": {}
@@ -128,6 +216,63 @@
       },
       "images": {}
     },
+    "19815": {
+      "removed": [
+        137440,
+        87887
+      ],
+      "cards": {
+        "hard": 88001,
+        "easy": 82527
+      },
+      "extra": {
+        "82525": [
+          "https://shikimori.io/system/screenshots/x332/2a550ead7af4e7d737a23ecec4a5b92520daedfa.jpg?1676719057"
+        ],
+        "82527": [
+          "https://shikimori.io/system/screenshots/x332/633d3562011e1184b47f459cf7f4304160318852.jpg?1676719063"
+        ],
+        "88003": [
+          "https://shikimori.io/system/screenshots/original/bc9abc6053e6c607fdc9df311ed028429c62fdd5.jpg?1519611916"
+        ]
+      },
+      "images": {}
+    },
+    "20447": {
+      "removed": [
+        89120
+      ],
+      "cards": {
+        "hard": 88692
+      },
+      "extra": {
+        "84677": [
+          "https://shikimori.io/system/screenshots/original/c310f66c24f42666db49dbc362599baf44a116d8.jpg?1632471246"
+        ],
+        "84679": [
+          "https://shikimori.io/system/screenshots/original/1ec1fb45ddcb10c9759a7fb81952d52aedb31575.jpg?1632471242"
+        ],
+        "88241": [
+          "https://shikimori.io/system/screenshots/original/73c36af7bad5feec27d7e4f86c6d23e9fc4101c8.jpg?1632471247"
+        ]
+      },
+      "images": {}
+    },
+    "20464": {
+      "removed": [],
+      "cards": {},
+      "extra": {
+        "64769": [
+          "https://shikimori.io/system/screenshots/original/92b87362849ca166a5aec6120e6dc44c27dd1fa4.jpg?1667842242"
+        ],
+        "67321": [
+          "https://shikimori.io/system/screenshots/x332/b20086b4e80363f7077c77f91be755ea4ddd504b.jpg?1514892593"
+        ]
+      },
+      "images": {
+        "67331": "https://s4.anilist.co/file/anilistcdn/character/large/n67331-skTD3AJ7jrWr.png"
+      }
+    },
     "20605": {
       "removed": [
         172074
@@ -147,6 +292,22 @@
         ]
       },
       "images": {}
+    },
+    "20613": {
+      "removed": [
+        65297
+      ],
+      "cards": {
+        "medium": 65231
+      },
+      "extra": {
+        "63351": [
+          "https://shikimori.io/system/screenshots/original/c7ad6cf76e829ded918b44b87b1ab79289e5b1ca.jpg?1657634809"
+        ]
+      },
+      "images": {
+        "65231": "https://s4.anilist.co/file/anilistcdn/character/large/65231-2QpM2yw2X86k.png"
+      }
     },
     "20665": {
       "removed": [],
@@ -176,6 +337,19 @@
         "71933": "https://s4.anilist.co/file/anilistcdn/character/large/b71933-HQ1TSjlrJ8Hv.jpg"
       }
     },
+    "20789": {
+      "removed": [],
+      "cards": {},
+      "extra": {
+        "77605": [
+          "https://shikimori.io/system/screenshots/x332/120cc36d67ca1345bb0b6d18ba7fe7687d28e8a3.jpg?1687415439"
+        ],
+        "83801": [
+          "https://shikimori.io/system/screenshots/x332/0e704bea1962bb59bbccd09300ee19de59591b06.jpg?1523279613"
+        ]
+      },
+      "images": {}
+    },
     "20954": {
       "removed": [],
       "cards": {},
@@ -198,6 +372,51 @@
         ],
         "88907": [
           "https://shikimori.io/system/screenshots/original/e016d0f97898d4571cba0d8f555da07db0f332ee.jpg?1760373558"
+        ]
+      },
+      "images": {}
+    },
+    "21202": {
+      "removed": [
+        120655
+      ],
+      "cards": {
+        "hard": 122424,
+        "medium": 120657
+      },
+      "extra": {
+        "89361": [
+          "https://shikimori.io/system/screenshots/original/392cec6380e70fb69652aec7c4c0631e0392aa4f.jpg?1682252063"
+        ],
+        "89363": [
+          "https://shikimori.io/system/screenshots/original/eb043fb026c0ccf012d759210769273c70b357e0.jpg?1712767056"
+        ],
+        "120657": [
+          "https://shikimori.io/system/screenshots/original/ecff32609edb30fd98ec07921f198f03e742a7a2.jpg?1682252073"
+        ],
+        "122424": [
+          "https://shikimori.io/system/screenshots/original/154c094efe95669126e40bb7bd25db7f3548719c.jpg?1682252059"
+        ]
+      },
+      "images": {}
+    },
+    "21234": {
+      "removed": [
+        89365
+      ],
+      "cards": {
+        "medium": 89355,
+        "easy": 89326
+      },
+      "extra": {
+        "89275": [
+          "https://shikimori.io/system/screenshots/original/bea824aa83b5e2bc90f9d2e326c6cc5ba5cd1d2b.jpg?1680114127"
+        ],
+        "89326": [
+          "https://shikimori.io/system/screenshots/original/c050f6396fa3d45b52876ac810d9af94342c16a5.jpg?1680114135"
+        ],
+        "89355": [
+          "https://shikimori.io/system/screenshots/original/eec355c8bf0482bce3528bfa7374d0ed5fb9f116.jpg?1680114137"
         ]
       },
       "images": {}
@@ -257,6 +476,82 @@
       },
       "images": {}
     },
+    "21827": {
+      "removed": [],
+      "cards": {},
+      "extra": {
+        "90169": [
+          "https://shikimori.io/system/screenshots/original/406c4e20ab3c7fb727ca5900fab9bfedb80a0d53.jpg?1633466863"
+        ]
+      },
+      "images": {}
+    },
+    "97940": {
+      "removed": [],
+      "cards": {},
+      "extra": {
+        "123283": [
+          "https://shikimori.io/system/screenshots/original/29d65c8b07f1499ce915ab46fe59e5aee4d8131d.jpg?1686936056"
+        ],
+        "123285": [
+          "https://shikimori.io/system/screenshots/original/97d8e33e19dd23796ea99dc106fc990ff0cc05e1.jpg?1494146557"
+        ],
+        "124462": [
+          "https://shikimori.io/system/screenshots/original/28614db0617ddbf95b1d8a59976ab752ea3fe89c.jpg?1494146506"
+        ]
+      },
+      "images": {}
+    },
+    "99423": {
+      "removed": [
+        126290
+      ],
+      "cards": {
+        "hard": 124385
+      },
+      "extra": {
+        "124380": [
+          "https://shikimori.io/system/screenshots/original/df06f16f44d9df63a853d07b5433f4dd26a9dbd2.jpg?1515868170"
+        ],
+        "124381": [
+          "https://shikimori.io/system/screenshots/original/3a882c00c228cf067ed1e1df56ae5a0433ca7eda.jpg?1515868189"
+        ]
+      },
+      "images": {
+        "124385": "https://s4.anilist.co/file/anilistcdn/character/large/b124385-wnvor7z83ZPt.jpg"
+      }
+    },
+    "101291": {
+      "removed": [],
+      "cards": {},
+      "extra": {
+        "127221": [
+          "https://shikimori.io/system/screenshots/original/d59b660ce2863de5e34f4c4e880dc0f0e7cb5396.jpg?1751727680"
+        ],
+        "127222": [
+          "https://shikimori.io/system/screenshots/original/8eb1a8b00e057e9a774095b659bff8a3d37a6e82.jpg?1679027338"
+        ]
+      },
+      "images": {
+        "130307": "https://s4.anilist.co/file/anilistcdn/character/large/b130307-QbUIGjAiQbP9.png"
+      }
+    },
+    "101348": {
+      "removed": [],
+      "cards": {},
+      "extra": {
+        "10138": [
+          "https://shikimori.io/system/screenshots/original/87d48e0ed9251c38974c61d694416a19acafc14b.jpg?1673283507"
+        ],
+        "13021": [
+          "https://shikimori.io/system/screenshots/x332/20c6ac4efd9407e0a7961e44b05f916168dbadc3.jpg?1664385583"
+        ],
+        "19486": [
+          "https://shikimori.io/system/screenshots/x332/8e4f31a65be74210da6cd7a2b1bc6a6331cdd77e.jpg?1664385589"
+        ]
+      },
+      "images": {}
+    },
     "101759": {
       "removed": [],
       "cards": {},
@@ -269,6 +564,23 @@
         ],
         "129785": [
           "https://shikimori.io/system/screenshots/x332/57a7c22701b71f33c58a0941a659d2d190efce1c.jpg?1547147197"
+        ]
+      },
+      "images": {}
+    },
+    "101921": {
+      "removed": [
+        126144
+      ],
+      "cards": {
+        "medium": 134328
+      },
+      "extra": {
+        "120649": [
+          "https://shikimori.io/system/screenshots/original/b4b9e4103678c8206e1b96df73909a804d3cd1f6.png?1550641813"
+        ],
+        "121101": [
+          "https://shikimori.io/system/screenshots/x332/e01e8c47ac9f46fe61fcebd18a37f8816d6a29bb.jpg?1547307497"
         ]
       },
       "images": {}
@@ -297,6 +609,28 @@
         "145288": "https://s4.anilist.co/file/anilistcdn/character/large/b145288-1sZG1vJmysmY.jpg"
       }
     },
+    "105333": {
+      "removed": [
+        143272,
+        124144
+      ],
+      "cards": {
+        "hard": 149275,
+        "medium": 136446
+      },
+      "extra": {
+        "124142": [
+          "https://shikimori.io/system/screenshots/original/c8452014e9e3631ad4f10b88889abbed1570ad37.jpg?1680793028"
+        ],
+        "127445": [
+          "https://shikimori.io/system/screenshots/original/0f2f3f26dea33222e8e6d76393369bd3ee254d26.jpg?1680793037"
+        ],
+        "136446": [
+          "https://shikimori.io/system/screenshots/original/59db780eb21bbcb7fcf0b63c7420f26c551ed0ce.jpg?1666471898"
+        ]
+      },
+      "images": {}
+    },
     "113415": {
       "removed": [
         133702
@@ -316,6 +650,28 @@
         "134168": "https://s4.anilist.co/file/anilistcdn/character/large/b134168-FdWz5w2LqpeF.jpg"
       }
     },
+    "124080": {
+      "removed": [
+        72461,
+        89726
+      ],
+      "cards": {
+        "hard": 66975,
+        "medium": 66961
+      },
+      "extra": {
+        "66171": [
+          "https://shikimori.io/system/screenshots/original/f37acc822f73920dcfbd858f6c33416b6d5e92dc.jpg?1666516734"
+        ],
+        "66173": [
+          "https://shikimori.io/system/screenshots/original/d9e8710a494af971b5e458b86c1d59cce9bbfd7b.jpg?1666516731"
+        ],
+        "66961": [
+          "https://shikimori.io/system/screenshots/original/98caeaa79c6d97452d3c25b78061d4b97dcee2e0.jpg?1688228096"
+        ]
+      },
+      "images": {}
+    },
     "127230": {
       "removed": [
         157232
@@ -329,6 +685,26 @@
         ],
         "170266": [
           "https://shikimori.io/system/screenshots/original/b8d86abf4a274d5c91351ca80ff132be61cb8a95.jpg?1665505150"
+        ]
+      },
+      "images": {}
+    },
+    "140960": {
+      "removed": [
+        150424
+      ],
+      "cards": {
+        "medium": 157888
+      },
+      "extra": {
+        "138101": [
+          "https://shikimori.io/system/screenshots/original/a9c84b3148e76b30e9d5d8fb91a07ca0a717f571.jpg?1722626734"
+        ],
+        "138102": [
+          "https://shikimori.io/system/screenshots/original/8ef94ff8c797cf9e855fa459721cc9c017445097.jpg?1759590372"
+        ],
+        "157888": [
+          "https://shikimori.io/system/screenshots/original/04979d980cb10cf18ab9faf0d214444746ca9ffe.jpg?1649518786"
         ]
       },
       "images": {}
