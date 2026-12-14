@@ -7,7 +7,7 @@ import {
 import { classicRules } from '../src/game/modes/classic.js';
 
 const ANIME = Array.from({ length: 30 }, (_, i) => i + 1);
-const { awayRemoveMs, aloneMs, cardMs, revealMs, scoreboardMs } = classicRules;
+const { awayRemoveMs, cardMs, revealMs, scoreboardMs } = classicRules;
 const ROUND_MS = cardMs * 4 + revealMs + scoreboardMs;
 const newGame = (playerIds = ['a', 'b', 'c'], totalRounds = 10) =>
   createGame({ rules: classicRules, animeIds: ANIME, playerIds, totalRounds, now: 0 });
@@ -54,14 +54,38 @@ test('вернулся под конец раунда: этот пропуск �
   assert.equal(game.missedRounds.b, 1);
 });
 
-test('на связи остался один: победа через 5 секунд, а не при каждом F5', () => {
-  const game = updateConnected(newGame(['a', 'b']), ['a'], 1000);
-  assert.notEqual(updateConnected(game, ['a'], 1000 + aloneMs - 1).phase, 'finished');
-  assert.notEqual(updateConnected(game, ['a', 'b'], 1000 + aloneMs).phase, 'finished');
-  const won = updateConnected(game, ['a'], 1000 + aloneMs);
+test('на связи остался один: пауза, после возвращения игра идёт с того же места', () => {
+  const start = newGame(['a', 'b']);
+  const paused = updateConnected(start, ['a'], 1000);
+  assert.equal(paused.pausedAt, 1000);
+  assert.equal(updateConnected(paused, ['a'], 60_000), paused);
+  const back = updateConnected(paused, ['a', 'b'], 91_000);
+  assert.equal(back.pausedAt, null);
+  assert.equal(back.round.deadline, start.round.deadline + 90_000);
+  assert.deepEqual(back.round.openCards, start.round.openCards);
+});
+
+test('на связи остался один, соперник не вернулся за 2 минуты: победа', () => {
+  const paused = updateConnected(newGame(['a', 'b']), ['a'], 1000);
+  assert.notEqual(updateConnected(paused, ['a'], 1000 + awayRemoveMs - 1).phase, 'finished');
+  const won = updateConnected(paused, ['a'], 1000 + awayRemoveMs);
   assert.equal(won.phase, 'finished');
   assert.equal(won.winnerId, 'a');
   assert.equal(won.isWalkover, true);
+  // Раунд в этот момент ещё шёл, но законченная игра больше не меняется.
+  assert.equal(advanceGame(won, 10_000_000), won);
+});
+
+test('втроём отключились двое: каждого ждут свои 2 минуты', () => {
+  let game = updateConnected(newGame(), ['a', 'c'], 1000);
+  assert.equal(game.pausedAt, null);
+  game = updateConnected(game, ['a'], 61_000);
+  assert.equal(game.pausedAt, 61_000);
+  game = updateConnected(game, ['a'], 1000 + awayRemoveMs);
+  assert.deepEqual(game.leftIds, ['b']);
+  assert.equal(game.pausedAt, 61_000); // третьего ещё ждём
+  assert.equal(updateConnected(game, ['a', 'c'], 150_000).pausedAt, null);
+  assert.equal(updateConnected(game, ['a'], 61_000 + awayRemoveMs).winnerId, 'a');
 });
 
 test('в финале выбыл один из двух финалистов: побеждает второй, а не зритель', () => {

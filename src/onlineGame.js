@@ -8,17 +8,17 @@ import { createGameScreen } from './ui/gameScreen.js';
 import { showResultScreen } from './ui/resultScreen.js';
 
 // connection - то, что вернул enterRoom. onOpen и onClose вызываются, когда экран
-// занимает игра и когда его снова нужно отдать лобби. memory - память этой вкладки:
-// { closedGame, leftAt }, её можно читать и менять.
+// занимает игра и когда его снова нужно отдать лобби. memory - что игрок помнит об игре
+// после обновления страницы: { closedGame, takeLeftAt, saveLeftAt }.
 export function createOnlineGame(root, { rules, animeList, playerId, connection, memory, onOpen, onClose }) {
   const animeById = new Map(animeList.map((anime) => [anime.id, anime]));
-  const session = createGameSession({ playerId, connection, leftAt: memory.leftAt });
+  const session = createGameSession({ playerId, connection, leftAt: memory.takeLeftAt() });
   let isConnected = true;
   let view = null; // открытый экран игры: { id, update, close }
 
   // Если страницу обновляет хост, игра продолжится с этого момента.
   const onPageHide = () => {
-    memory.leftAt = session.isHosting() ? connection.serverNow() : null;
+    if (session.isHosting()) memory.saveLeftAt(connection.serverNow());
   };
   window.addEventListener('pagehide', onPageHide);
 
@@ -66,7 +66,7 @@ export function createOnlineGame(root, { rules, animeList, playerId, connection,
       search: createSearch(animeList),
       onAnswer: (animeId) => {
         const turn = turnKey(game);
-        if (!isConnected || game.round.answeringId !== playerId || answeredTurn === turn) return;
+        if (isPaused() || game.round.answeringId !== playerId || answeredTurn === turn) return;
         answeredTurn = turn;
         connection.answer(turn, animeId).catch(() => {
           answeredTurn = null;
@@ -75,23 +75,43 @@ export function createOnlineGame(root, { rules, animeList, playerId, connection,
     });
     const stopBuzzer = listenToBuzzer(players, () => {
       const turn = turnKey(game);
-      const isPaused = !isConnected || session.pausedAt() !== null;
-      if (isPaused || !canPress(game, playerId) || pressedTurn === turn) return;
+      if (isPaused() || !canPress(game, playerId) || pressedTurn === turn) return;
       pressedTurn = turn;
       connection.press(turn, playerId).catch(() => {
         pressedTurn = null;
       });
     });
 
+    const isPaused = () => !isConnected || session.pausedAt() !== null || game.pausedAt !== null;
+
+    // Кто отключился и когда: { id: время }. Хоста в этот список внёс бы он сам,
+    // поэтому, пока его нет, добавляем его здесь.
+    function findAway() {
+      const hostMissingAt = session.pausedAt();
+      if (hostMissingAt === null || !game.playerIds.includes(hostId)) return game.away;
+      return { [hostId]: hostMissingAt, ...game.away };
+    }
+
+    function noticeText(away, now) {
+      if (!isConnected) return 'Связь пропала. Возвращаем вас в игру…';
+      const awayIds = Object.keys(away);
+      if (game.playerIds.length - awayIds.length < 2) {
+        const until = Math.max(...Object.values(away)) + rules.awayRemoveMs;
+        return `Ждём ${awayIds.map((id) => playerNames[id]).join(', ')}… ${formatTime(until - now)}`;
+      }
+      return session.pausedAt() === null ? '' : 'Ведущий игру отключился. Сейчас она продолжится…';
+    }
+
     function draw() {
-      const pausedAt = session.pausedAt();
-      const awayIds = Object.keys(game.away);
-      if (pausedAt !== null && !awayIds.includes(hostId) && game.playerIds.includes(hostId)) awayIds.push(hostId);
-      let notice = '';
-      if (!isConnected) notice = 'Связь пропала. Возвращаем вас в игру…';
-      else if (pausedAt !== null) notice = 'Ведущий игру отключился. Сейчас она продолжится…';
-      // Пока хоста нет, таймеры стоят.
-      render(game, animeById.get(game.round.animeId), pausedAt ?? connection.serverNow(), { awayIds, notice });
+      const now = connection.serverNow();
+      const away = game.phase === 'finished' ? {} : findAway();
+      // На паузе таймеры стоят.
+      const shownAt = game.pausedAt ?? session.pausedAt() ?? now;
+      render(game, animeById.get(game.round.animeId), shownAt, {
+        awayIds: Object.keys(away),
+        notice: noticeText(away, now),
+        isPaused: isPaused(),
+      });
     }
     function frame() {
       draw();
@@ -145,4 +165,10 @@ export function createOnlineGame(root, { rules, animeList, playerId, connection,
       view = null;
     },
   };
+}
+
+// 95000 -> «1:35»
+function formatTime(ms) {
+  const seconds = Math.max(0, Math.ceil(ms / 1000));
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 }

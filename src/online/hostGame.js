@@ -46,7 +46,9 @@ export function canPress({ phase, round }, playerId) {
 // Применяет обрывы связи, действия игроков и прошедшее время. Если ничего
 // не случилось, возвращает тот же самый объект.
 export function updateHostGame(game, turns, now, connectedIds = game.playerIds) {
-  const current = applyTurns(updateConnected(game, connectedIds, now), turns);
+  const connected = updateConnected(game, connectedIds, now);
+  if (connected.pausedAt !== null) return connected;
+  const current = applyTurns(connected, turns);
   return advanceGame(current, now - WAIT_MS);
 }
 
@@ -55,7 +57,7 @@ export function updateHostGame(game, turns, now, connectedIds = game.playerIds) 
 export function resumeHostGame({ game, turns, hostId, connectedIds, pausedAt, now }) {
   if (game.phase === 'finished') return game;
   // Действия, которые прежний хост мог не успеть обработать.
-  let current = applyTurns(game, turns, pausedAt);
+  let current = game.pausedAt === null ? applyTurns(game, turns, pausedAt) : game;
   // Прежний хост отключился раньше, чем это заметили остальные.
   if (!connectedIds.includes(hostId)) {
     current = updateConnected(current, current.playerIds.filter((id) => id !== hostId && !(id in current.away)), pausedAt);
@@ -63,8 +65,11 @@ export function resumeHostGame({ game, turns, hostId, connectedIds, pausedAt, no
   if (current.phase === 'finished') return current;
 
   const deadline = current.phase === 'round' ? current.round.deadline : current.deadline;
-  const isLate = pausedAt - deadline > LATE_MS;
-  if (current.phase !== 'round') return shiftDeadlines(current, isLate ? now - deadline : now - pausedAt);
+  const isLate = current.phase === 'round' && (game.pausedAt ?? pausedAt) - deadline > LATE_MS;
+  // Без прежнего хоста играть не с кем: игра останется на паузе, а таймеры сдвинутся,
+  // когда кто-то вернётся.
+  if (current.pausedAt !== null) return isLate ? restartRound(current, current.pausedAt) : current;
+  if (current.phase !== 'round') return shiftDeadlines(current, now - Math.min(pausedAt, deadline));
 
   const { answeringId } = current.round;
   const answererLeft = answeringId !== null && !connectedIds.includes(answeringId);

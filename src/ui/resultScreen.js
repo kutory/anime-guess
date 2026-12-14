@@ -9,7 +9,7 @@ export function showResultScreen(root, { game, players, playerNames, restartText
     element('h1', '', `Победитель: ${playerNames[game.winnerId]}`),
   );
   if (game.isWalkover) {
-    panel.append(element('p', 'muted', 'Остальные игроки отключились или выбыли'));
+    panel.append(element('p', 'muted', 'Остальные игроки выбыли'));
   } else if (game.final) {
     const reason = game.final.winnerId !== null
       ? 'Очков было поровну, всё решил финал'

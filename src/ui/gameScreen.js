@@ -14,7 +14,7 @@ const LEVEL_NAMES = {
 
 // Создаёт экран внутри root. Возвращает функцию render, которую нужно вызывать
 // с текущим состоянием игры, аниме этого раунда и временем. Для игры по сети ещё
-// awayIds - кто отключился, notice - важное сообщение.
+// awayIds - кто отключился, notice - важное сообщение, isPaused - игра стоит.
 // players - кто сидит за этим экраном: [{ id, name, keyName }]. Обычно один человек.
 // playerNames - имена всех игроков по id. search и onAnswer нужны полю ответа.
 export function createGameScreen(root, { rules, players, playerNames, search, onAnswer }) {
@@ -55,7 +55,7 @@ export function createGameScreen(root, { rules, players, playerNames, search, on
 
   let preloaded; // аниме, картинки которого уже загружаются
 
-  return function render(game, anime, now, { awayIds = [], notice = '' } = {}) {
+  return function render(game, anime, now, { awayIds = [], notice = '', isPaused = false } = {}) {
     const { round } = game;
     if (anime !== preloaded) {
       preloaded = anime;
@@ -65,8 +65,8 @@ export function createGameScreen(root, { rules, players, playerNames, search, on
 
     const msLeft = cardMsLeft(round, now);
     timerFill.style.transform = `scaleX(${msLeft / round.rules.cardMs})`;
-    timer.classList.toggle('is-paused', round.phase === 'answering');
-    setText(timerText, timerLabel(round, msLeft));
+    timer.classList.toggle('is-paused', isPaused || round.phase === 'answering');
+    setText(timerText, isPaused ? 'Пауза' : timerLabel(round, msLeft));
 
     const playersKey = `${game.playerIds} ${awayIds}`;
     if (playersKey !== shownPlayers) {
@@ -105,7 +105,7 @@ export function createGameScreen(root, { rules, players, playerNames, search, on
       scoreboard.replaceChildren(element('h2', '', 'Очки'), createScoreTable(game, playerNames, awayIds));
     }
 
-    setText(status, statusText(game, players, playerNames, now));
+    setText(status, isPaused ? 'Игра на паузе' : statusText(game, players, playerNames, now));
     answerBox.setOpen(players.some(({ id }) => id === round.answeringId));
   };
 }

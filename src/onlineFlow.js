@@ -104,7 +104,7 @@ export function startOnlineFlow(root, { rules, animeList, onSolo }) {
       animeList,
       playerId,
       connection: room,
-      memory: tabMemory,
+      memory: createGameMemory(playerId),
       onOpen: () => {
         render = null;
         // К следующей игре нужно снова нажать «Готов».
@@ -170,8 +170,8 @@ export function startOnlineFlow(root, { rules, animeList, onSolo }) {
   }
 }
 
-// Что помнит эта вкладка об игре, даже после F5.
-const tabMemory = {
+// Что игрок помнит об игре, даже если обновил или закрыл страницу.
+const createGameMemory = (playerId) => ({
   // Игра, из которой игрок уже вернулся в лобби.
   get closedGame() {
     return readStorage(sessionStorage, CLOSED_GAME_KEY);
@@ -179,14 +179,17 @@ const tabMemory = {
   set closedGame(id) {
     writeStorage(sessionStorage, CLOSED_GAME_KEY, id);
   },
-  // Когда хост обновил страницу.
-  get leftAt() {
-    return Number(readStorage(sessionStorage, LEFT_AT_KEY)) || null;
+  // Когда этот игрок, будучи хостом, закрыл или обновил страницу. Читается один раз.
+  takeLeftAt() {
+    const [id, time] = (readStorage(localStorage, LEFT_AT_KEY) ?? '').split(' ');
+    if (id !== playerId) return null;
+    writeStorage(localStorage, LEFT_AT_KEY, '');
+    return Number(time);
   },
-  set leftAt(time) {
-    writeStorage(sessionStorage, LEFT_AT_KEY, time ?? '');
+  saveLeftAt(time) {
+    writeStorage(localStorage, LEFT_AT_KEY, `${playerId} ${time}`);
   },
-};
+});
 
 // Браузер может запретить даже обращение к хранилищу, поэтому обращаемся в последний момент.
 function lazyStorage(getStorage) {

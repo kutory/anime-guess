@@ -51,6 +51,7 @@ export function createGame({ rules, animeIds, playerIds, totalRounds = rules.def
     winnerId: null,
     // Только для игры по сети:
     away: {}, // кто отключился и когда: { id игрока: время }
+    pausedAt: null, // с какого времени игра на паузе: на связи меньше двух игроков
     excusedIds: [], // кто отключался в этом раунде: пропуск (AFK) ему не считается
     leftIds: [], // кого убрали, потому что он не вернулся
     isWalkover: false, // победа из-за того, что остальные вышли или выбыли
@@ -60,6 +61,8 @@ export function createGame({ rules, animeIds, playerIds, totalRounds = rules.def
 
 // Применяет всё, что должно было случиться к моменту now.
 export function advanceGame(game, now) {
+  // Игра могла закончиться посреди раунда, если остальные выбыли.
+  if (game.phase === 'finished') return game;
   // Догоняет время внутри раунда, в том числе только что начатого.
   const catchUp = (state) => withRound(state, advance(state.round, now));
   let current = catchUp(game);
@@ -126,11 +129,11 @@ export function submitGameAnswer(game, playerId, animeId, now) {
 
 // ---------- Обрывы связи (только игра по сети) ----------
 
-// Отмечает, кто сейчас на связи. Убирает тех, кого нет слишком долго, и заканчивает
-// игру, если на связи остался один. Если ничего не изменилось, возвращает ту же игру.
+// Отмечает, кто сейчас на связи, и убирает тех, кого нет слишком долго. Если на связи
+// меньше двух игроков, ставит игру на паузу, а когда кто-то вернулся - продолжает
+// с того же места. Если ничего не изменилось, возвращает ту же игру.
 export function updateConnected(game, connectedIds, now) {
   if (game.phase === 'finished') return game;
-  const { awayRemoveMs, aloneMs } = game.rules;
 
   const awayIds = game.playerIds.filter((id) => !connectedIds.includes(id));
   const changed = awayIds.length !== Object.keys(game.away).length || awayIds.some((id) => !(id in game.away));
@@ -143,14 +146,15 @@ export function updateConnected(game, connectedIds, now) {
     };
   }
 
-  const awayFor = (id, ms) => id in current.away && now - current.away[id] >= ms;
-  const expired = awayIds.filter((id) => awayFor(id, awayRemoveMs));
+  const expired = awayIds.filter((id) => now - current.away[id] >= game.rules.awayRemoveMs);
   if (expired.length > 0) current = removePlayers(current, expired, now);
   if (current.phase === 'finished' || current.final?.winnerId) return current;
 
-  const here = current.playerIds.filter((id) => !(id in current.away));
-  const isAlone = here.length === 1 && current.playerIds.every((id) => id === here[0] || awayFor(id, aloneMs));
-  return isAlone ? finishWalkover(current, here[0]) : current;
+  const shouldPause = current.playerIds.length - Object.keys(current.away).length < 2;
+  if (shouldPause === (current.pausedAt !== null)) return current;
+  return shouldPause
+    ? { ...current, pausedAt: now }
+    : { ...shiftDeadlines(current, now - current.pausedAt), pausedAt: null };
 }
 
 function removePlayers(game, ids, now) {
@@ -171,7 +175,7 @@ function removePlayers(game, ids, now) {
     if (finalistIds.length === 1) return finishWalkover(next, finalistIds[0]);
     next.final = { ...next.final, finalistIds };
   }
-  return next.phase === 'round' ? withRound(next, removeFromRound(next.round, ids, now)) : next;
+  return next.phase === 'round' ? withRound(next, removeFromRound(next.round, ids, next.pausedAt ?? now)) : next;
 }
 
 // Сдвигает таймеры вперёд: столько времени игра стояла на паузе.
@@ -187,6 +191,7 @@ export function restartRound(game, now) {
   return {
     ...game,
     round: createRound({ rules, animeId, playerIds, now }),
+    deadline: null,
     restarts: game.restarts + 1,
     excusedIds: Object.keys(game.away),
   };
@@ -291,7 +296,7 @@ function finishWalkover(game, winnerId) {
 }
 
 function finishGame(game, winnerId) {
-  return { ...game, phase: 'finished', deadline: null, winnerId };
+  return { ...game, phase: 'finished', deadline: null, pausedAt: null, winnerId };
 }
 
 function startNextRound(game, now) {

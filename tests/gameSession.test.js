@@ -161,11 +161,58 @@ test('гость обновил страницу в игре вдвоём: иг�
   assert.equal(server.game().phase, 'round');
 });
 
-test('вдвоём: хост не вернулся, оставшийся сразу побеждает', async () => {
+test('вдвоём: хост вернулся через минуту, игра идёт с того же места', async () => {
+  const server = await startGame(['a', 'b']);
+  await server.wait(4000);
+  server.close('a');
+  await server.wait(60_000);
+  assert.equal(server.hostId(), 'b');
+  assert.notEqual(server.game().pausedAt, null);
+  server.open('a');
+  await server.wait(300);
+  const { round, pausedAt } = server.game();
+  assert.equal(pausedAt, null);
+  assert.equal(round.openCards, 1);
+  assert.ok(Math.abs(round.deadline - server.now - (cardMs - 4000)) <= 400);
+});
+
+test('вдвоём: хост отключился, пока отвечал, и вернулся: отвечает дальше', async () => {
+  const server = await startGame(['a', 'b']);
+  await server.wait(1000);
+  server.act({ press: { id: 'a', at: server.now } });
+  await server.wait(5000);
+  server.close('a');
+  await server.wait(30_000);
+  server.open('a');
+  await server.wait(300);
+  const { round } = server.game();
+  assert.equal(round.answeringId, 'a');
+  assert.ok(Math.abs(round.deadline - server.now - 10_000) <= 500);
+});
+
+test('вдвоём: сначала ушёл гость, потом хост, вернулся гость: ждёт хоста на паузе', async () => {
+  const server = await startGame(['a', 'b']);
+  await server.wait(2000);
+  server.close('b');
+  await server.wait(10_000);
+  server.close('a');
+  server.open('b');
+  await server.wait(HOST_WAIT_MS + 500);
+  assert.equal(server.hostId(), 'b');
+  assert.deepEqual(Object.keys(server.game().away), ['a']);
+  server.open('a');
+  await server.wait(300);
+  const { round } = server.game();
+  assert.ok(Math.abs(round.deadline - server.now - (cardMs - 2000)) <= 400);
+});
+
+test('вдвоём: хост не вернулся за 2 минуты, оставшийся побеждает', async () => {
   const server = await startGame(['a', 'b']);
   await server.wait(1000);
   server.close('a');
-  await server.wait(HOST_WAIT_MS + 300);
+  await server.wait(119_000);
+  assert.notEqual(server.game().phase, 'finished');
+  await server.wait(1500);
   assert.equal(server.game().phase, 'finished');
   assert.equal(server.game().winnerId, 'b');
 });
@@ -217,13 +264,13 @@ test('хост ушёл, пока отвечал: раунд заново, сч�
   assert.equal(server.game().round.answeringId, 'c');
 });
 
-test('ушли хост и следующий за ним: ведёт третий, он же побеждает', async () => {
+test('ушли хост и следующий за ним: ведёт третий, через 2 минуты он побеждает', async () => {
   const server = await startGame();
   server.close('a');
   server.close('b');
   await server.wait(HOST_WAIT_MS + 300);
   assert.equal(server.hostId(), 'c');
-  await server.wait(5500);
+  await server.wait(121_000);
   assert.equal(server.game().winnerId, 'c');
 });
 
