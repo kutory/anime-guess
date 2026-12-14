@@ -143,8 +143,12 @@ async function buildEntry({ anilistId, malId, name, franchise }) {
     findRussianNameBySynonym(name, shikimoriCharacters);
 
   entry.characters = [];
+  const usedCharacters = new Set(); // номера на Shikimori
   for (const character of pickPool({ ...entry, characters: cast }, decisions)) {
     const same = findSameCharacter(character.name, character.otherNames, shikimoriCharacters);
+    // Две записи об одном персонаже (например, в разном возрасте) дали бы две одинаковые карточки.
+    if (same && usedCharacters.has(same.id)) continue;
+    if (same) usedCharacters.add(same.id);
     const malPictures = same ? await loadMalPictures(same.id) : []; // номера персонажей там те же
     if (!malPictures) entry.malMissing = true;
     // На Shikimori обычно кадр, на AniList чаще арт или манга, поэтому он последний.
@@ -153,7 +157,9 @@ async function buildEntry({ anilistId, malId, name, franchise }) {
     const { id, role, fans } = character;
     entry.characters.push({ id, name: { ru: await findName(character), en: character.name }, role, fans, images });
   }
-  if (!resolveCards(entry, decisions)) return { problem: 'не хватает персонажей с картинками' };
+  const known = new Set(entry.characters.map(({ id }) => id));
+  const cards = resolveCards(entry, decisions);
+  if (!cards || !Object.values(cards).every((id) => known.has(id))) return { problem: 'не хватает персонажей с картинками' };
   await checkChosenImages(entry);
   return entry;
 }
