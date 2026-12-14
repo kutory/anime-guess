@@ -77,7 +77,7 @@ test('после раунда 5 секунд ответ, потом таблиц
   assert.equal(game.round.animeId, game.animeIds[1]);
   assert.notEqual(game.round.animeId, firstAnime);
   assert.equal(game.round.openCards, 1);
-  assert.equal(game.round.deadline, at(27));
+  assert.equal(game.round.deadline, at(22));
 });
 
 test('очки складываются между раундами, сумма может быть меньше нуля', () => {
@@ -122,8 +122,8 @@ test('один игрок тоже может играть (для провер�
 });
 
 test('долгий пропуск времени обрабатывается по порядку', () => {
-  // Раунд без ответов длится 60 секунд, ответ и таблица ещё 10.
-  const game = advanceGame(newGame(), at(70 + 16));
+  // Раунд без ответов длится 40 секунд, ответ и таблица ещё 10.
+  const game = advanceGame(newGame(), at(50 + 11));
   assert.equal(game.roundNumber, 2);
   assert.equal(game.round.openCards, 2);
 });

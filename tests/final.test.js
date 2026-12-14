@@ -148,13 +148,13 @@ test('трое в финале: ошибившийся не играет и в �
   assert.equal(advanceGame(game, game.deadline).winnerId, 'anna');
 });
 
-test('решающий финал: все 4 карточки по 15 секунд', () => {
+test('решающий финал: все 4 карточки по 10 секунд', () => {
   let game = skipRound(skipRound(skipRound(startFinal())));
   assert.equal(game.final.number, 4);
   assert.equal(game.round.rules.cards.length, 4);
   const start = roundStart(game);
-  assert.equal(advanceGame(game, start + 15_000).round.openCards, 2);
-  game = answer(game, 'boris', true, start + 46_000);
+  assert.equal(advanceGame(game, start + 10_000).round.openCards, 2);
+  game = answer(game, 'boris', true, start + 31_000);
   assert.equal(game.round.openCards, 4);
   assert.equal(advanceGame(game, game.deadline).winnerId, 'boris');
 });
@@ -199,8 +199,8 @@ test('AFK в финале не считается', () => {
 
 test('долгий пропуск времени проходит все финалы по порядку', () => {
   const game = startFinal();
-  // Три финала по 25 + 5 секунд, решающий 60 + 5.
-  const end = roundStart(game) + 3 * 30_000 + 65_000;
+  // Три финала по 25 + 5 секунд, решающий 40 + 5.
+  const end = roundStart(game) + 3 * 30_000 + 45_000;
   assert.equal(advanceGame(game, end - 1).phase, 'reveal');
   assert.equal(advanceGame(game, end).winnerId, 'anna');
 });

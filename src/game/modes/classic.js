@@ -7,7 +7,7 @@ export const classicRules = {
     { id: 'easy', points: 2 },
     { id: 'superEasy', points: 1 },
   ],
-  cardMs: 15_000,
+  cardMs: 10_000,
   answerMs: 15_000,
   wrongPoints: -1,
   roundOptions: [5, 10, 15],

@@ -18,23 +18,23 @@ test('в начале открыта одна карточка, у всех 0 о
   assert.deepEqual(round.scores, { anna: 0, boris: 0 });
 });
 
-test('карточки открываются каждые 15 секунд', () => {
+test('карточки открываются каждые 10 секунд', () => {
   const round = newRound();
-  assert.equal(advance(round, at(14.999)).openCards, 1);
-  assert.equal(advance(round, at(15)).openCards, 2);
-  assert.equal(advance(round, at(30)).openCards, 3);
-  assert.equal(advance(round, at(45)).openCards, 4);
+  assert.equal(advance(round, at(9.999)).openCards, 1);
+  assert.equal(advance(round, at(10)).openCards, 2);
+  assert.equal(advance(round, at(20)).openCards, 3);
+  assert.equal(advance(round, at(30)).openCards, 4);
 });
 
 test('после последней карточки время выходит, очков никто не получает', () => {
-  assert.equal(advance(newRound(), at(59.999)).phase, 'cards');
-  const round = advance(newRound(), at(60));
+  assert.equal(advance(newRound(), at(39.999)).phase, 'cards');
+  const round = advance(newRound(), at(40));
   assert.equal(round.phase, 'finished');
   assert.deepEqual(round.result, { reason: 'timeUp', winnerId: null });
   assert.deepEqual(round.scores, { anna: 0, boris: 0 });
 });
 
-for (const [seconds, points] of [[1, 4], [16, 3], [31, 2], [46, 1]]) {
+for (const [seconds, points] of [[1, 4], [11, 3], [21, 2], [31, 1]]) {
   test(`правильный ответ на ${seconds}-й секунде даёт +${points}`, () => {
     let round = pressBuzzer(newRound(), 'anna', at(seconds));
     round = submitAnswer(round, 'anna', RIGHT, at(seconds + 1));
@@ -63,12 +63,12 @@ test('посторонний не может нажать пробел', () => {
 });
 
 test('пока игрок отвечает, таймер карточки стоит, потом идёт с того же места', () => {
-  let round = pressBuzzer(newRound(), 'anna', at(10)); // до карточки оставалось 5 секунд
-  assert.equal(advance(round, at(18)).openCards, 1);
-  round = submitAnswer(round, 'anna', WRONG, at(18));
+  let round = pressBuzzer(newRound(), 'anna', at(5)); // до карточки оставалось 5 секунд
+  assert.equal(advance(round, at(13)).openCards, 1);
+  round = submitAnswer(round, 'anna', WRONG, at(13));
   assert.equal(round.phase, 'cards');
-  assert.equal(advance(round, at(22.999)).openCards, 1);
-  assert.equal(advance(round, at(23)).openCards, 2);
+  assert.equal(advance(round, at(17.999)).openCards, 1);
+  assert.equal(advance(round, at(18)).openCards, 2);
 });
 
 test('ошибка: −1 очко, игрок заблокирован, остальные продолжают', () => {
@@ -102,16 +102,16 @@ test('если ошиблись все, раунд заканчивается', 
 });
 
 test('долгий пропуск времени обрабатывается по порядку', () => {
-  // Нажал на 10-й, не ответил до 25-й, осталось 5 секунд: карточка 2 на 30-й, 3 на 45-й.
-  const round = advance(pressBuzzer(newRound(), 'anna', at(10)), at(46));
+  // Нажал на 5-й, не ответил до 20-й, осталось 5 секунд: карточка 2 на 25-й, 3 на 35-й.
+  const round = advance(pressBuzzer(newRound(), 'anna', at(5)), at(36));
   assert.equal(round.scores.anna, -1);
   assert.equal(round.openCards, 3);
 });
 
 test('после конца раунда ничего не меняется', () => {
-  const round = advance(newRound(), at(60));
-  assert.equal(pressBuzzer(round, 'anna', at(61)), round);
-  assert.equal(submitAnswer(round, 'anna', RIGHT, at(62)), round);
+  const round = advance(newRound(), at(40));
+  assert.equal(pressBuzzer(round, 'anna', at(41)), round);
+  assert.equal(submitAnswer(round, 'anna', RIGHT, at(42)), round);
 });
 
 test('старое состояние не меняется и переживает превращение в текст', () => {
