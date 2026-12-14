@@ -96,7 +96,7 @@ async function startGame(ids = ['a', 'b', 'c']) {
   const server = createServer();
   for (const id of ids) server.open(id);
   await server.clients[ids[0]].session.start({
-    players: ids.map((id) => ({ id, nick: id })), totalRounds: 5, rules: classicRules, animeIds: ANIME,
+    players: ids.map((id) => ({ id, nick: id })), totalRounds: 10, rules: classicRules, animeIds: ANIME,
   });
   return server;
 }

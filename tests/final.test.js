@@ -7,6 +7,8 @@ import { classicRules } from '../src/game/modes/classic.js';
 
 const ANIME = Array.from({ length: 20 }, (_, i) => i + 1);
 const WRONG = 999;
+// Для проверки финала длина игры не важна, поэтому она короткая.
+const shortRules = { ...classicRules, roundOptions: [5] };
 
 // Жмёт пробел и сразу отвечает.
 function answer(game, id, isRight, now) {
@@ -19,7 +21,7 @@ const roundStart = (game) => game.round.deadline - game.round.rules.cardMs;
 
 // Доигрывает до таблицы после последнего раунда. winners[i] угадывает раунд i.
 function playToTable({ playerIds = ['anna', 'boris', 'vera'], winners, wrong = {}, animeIds = ANIME }) {
-  let game = createGame({ rules: classicRules, animeIds, playerIds, totalRounds: 5, now: 0 });
+  let game = createGame({ rules: shortRules, animeIds, playerIds, totalRounds: 5, now: 0 });
   winners.forEach((winner, i) => {
     if (i > 0) game = advanceGame(game, game.deadline);
     const now = roundStart(game);
@@ -124,7 +126,7 @@ test('не успел ответить за 15 секунд в финале: т�
 
 test('трое в финале: ошибившийся не играет и в следующих финалах', () => {
   // Каждый угадал по раунду, а в двух раундах ошиблись все: очков и ошибок поровну.
-  let game = createGame({ rules: classicRules, animeIds: ANIME, playerIds: ['anna', 'boris', 'vera'], totalRounds: 5, now: 0 });
+  let game = createGame({ rules: shortRules, animeIds: ANIME, playerIds: ['anna', 'boris', 'vera'], totalRounds: 5, now: 0 });
   for (const winner of ['anna', 'boris', 'vera', null, null]) {
     if (game.phase !== 'round') {
       game = advanceGame(game, game.deadline); // таблица

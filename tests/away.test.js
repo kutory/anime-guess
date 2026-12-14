@@ -10,8 +10,8 @@ import { statusText } from '../src/ui/gameScreen.js';
 const ANIME = Array.from({ length: 30 }, (_, i) => i + 1);
 const { awayRemoveMs, cardMs, revealMs, scoreboardMs } = classicRules;
 const ROUND_MS = cardMs * 4 + revealMs + scoreboardMs;
-const newGame = (playerIds = ['a', 'b', 'c'], totalRounds = 10) =>
-  createGame({ rules: classicRules, animeIds: ANIME, playerIds, totalRounds, now: 0 });
+const newGame = (playerIds = ['a', 'b', 'c']) =>
+  createGame({ rules: classicRules, animeIds: ANIME, playerIds, totalRounds: 10, now: 0 });
 
 test('отключился и вернулся: очки, ошибки и место в игре сохраняются', () => {
   let game = submitGameAnswer(pressGameBuzzer(newGame(), 'b', 100), 'b', -1, 200);
@@ -90,8 +90,8 @@ test('втроём отключились двое: каждого ждут св
 });
 
 test('в финале выбыл один из двух финалистов: побеждает второй, а не зритель', () => {
-  let game = newGame(['a', 'b', 'c'], 5);
-  game = { ...game, scores: { a: 3, b: 3, c: 0 }, roundNumber: 5, rules: { ...classicRules, afkByRounds: { 5: { warnAt: 99, removeAt: 99 } } } };
+  let game = newGame();
+  game = { ...game, scores: { a: 3, b: 3, c: 0 }, roundNumber: 10, rules: { ...classicRules, afk: { warnAt: 99, removeAt: 99 } } };
   game = advanceGame(game, ROUND_MS + 1);
   assert.deepEqual(game.final.finalistIds, ['a', 'b']);
   const at = ROUND_MS + 100;

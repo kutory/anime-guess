@@ -113,7 +113,7 @@ export function hasAfkWarning(game, playerId) {
   return (
     !game.final &&
     game.playerIds.includes(playerId) &&
-    game.missedRounds[playerId] >= afkLimits(game).warnAt
+    game.missedRounds[playerId] >= game.rules.afk.warnAt
   );
 }
 
@@ -272,7 +272,7 @@ function applyAfk(game) {
   // Кто-то угадал: остальные могли не успеть нажать, пропуск им не считается.
   if (game.round.result.reason === 'correct') return game;
 
-  const { warnAt, removeAt } = afkLimits(game);
+  const { warnAt, removeAt } = game.rules.afk;
   const missedRounds = { ...game.missedRounds };
   const scores = { ...game.scores };
   const removedNow = [];
@@ -291,10 +291,6 @@ function applyAfk(game) {
     playerIds: game.playerIds.filter((id) => !removedNow.includes(id)),
     removedIds: [...game.removedIds, ...removedNow],
   };
-}
-
-function afkLimits(game) {
-  return game.rules.afkByRounds[game.totalRounds];
 }
 
 function finishWalkover(game, winnerId) {

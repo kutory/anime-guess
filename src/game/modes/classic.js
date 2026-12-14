@@ -10,20 +10,15 @@ export const classicRules = {
   cardMs: 10_000,
   answerMs: 15_000,
   wrongPoints: -1,
-  roundOptions: [5, 10, 15],
-  defaultRounds: 10,
+  roundOptions: [10, 20, 30],
+  defaultRounds: 20,
   revealMs: 5_000, // показ ответа после раунда
   scoreboardMs: 5_000, // таблица очков после ответа
   // Финал при ничьей: сначала быстрые (только первая карточка), потом один решающий,
   // как обычный раунд.
   final: { quickCount: 3, quickCardMs: 25_000 },
   // AFK: после скольких пропусков подряд предупредить и после скольких убрать.
-  // Зависит от числа раундов в игре.
-  afkByRounds: {
-    5: { warnAt: 2, removeAt: 3 },
-    10: { warnAt: 3, removeAt: 5 },
-    15: { warnAt: 3, removeAt: 5 },
-  },
+  afk: { warnAt: 3, removeAt: 5 },
   afkPoints: -1, // за каждый пропуск после предупреждения
   // Обрывы связи в игре по сети.
   awayRemoveMs: 120_000, // сколько ждём отключившегося игрока

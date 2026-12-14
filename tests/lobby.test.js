@@ -43,21 +43,24 @@ test('в комнате не больше 6 игроков', () => {
   assert.ok(addPlayer(players, { id: 'p6', nick: 'Новый ник', joinedAt: 8 }).players); // свой может сменить ник
 });
 
+const RULES = { roundOptions: [10, 20, 30], defaultRounds: 20 };
+
 test('хост - кто раньше зашёл; если он ушёл, хостом становится следующий', () => {
   const players = { c: player('Вера', 30), a: player('Аня', 10), b: player('Боря', 20) };
-  const lobby = readLobby({ totalRounds: 15, players }, 10);
+  const lobby = readLobby({ totalRounds: 30, players }, RULES);
   assert.deepEqual(lobby.players.map(({ nick }) => nick), ['Аня', 'Боря', 'Вера']);
   assert.equal(lobby.hostId, 'a');
-  assert.equal(lobby.totalRounds, 15);
+  assert.equal(lobby.totalRounds, 30);
 
   const { a, ...left } = players;
-  assert.equal(readLobby({ players: left }, 10).hostId, 'b');
-  assert.equal(readLobby({ players: left }, 10).totalRounds, 10);
-  assert.equal(readLobby(null, 10).hostId, null);
+  assert.equal(readLobby({ players: left }, RULES).hostId, 'b');
+  assert.equal(readLobby({ players: left }, RULES).totalRounds, 20);
+  assert.equal(readLobby({ totalRounds: 5, players }, RULES).totalRounds, 20); // старая комната
+  assert.equal(readLobby(null, RULES).hostId, null);
 });
 
 test('все готовы: нужны двое, самому хосту жать «Готов» не нужно', () => {
-  const ready = (players) => readLobby({ players }, 10).allReady;
+  const ready = (players) => readLobby({ players }, RULES).allReady;
   assert.equal(ready({ a: player('Аня', 1, true) }), false);
   assert.equal(ready({ a: player('Аня', 1), b: player('Боря', 2) }), false);
   assert.equal(ready({ a: player('Аня', 1), b: player('Боря', 2, true) }), true);

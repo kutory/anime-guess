@@ -11,7 +11,7 @@
           ".validate": "newData.isNumber() && (data.exists() ? newData.val() === data.val() : newData.val() === now)"
         },
         "totalRounds": {
-          ".validate": "newData.val() === 5 || newData.val() === 10 || newData.val() === 15"
+          ".validate": "newData.val() === 10 || newData.val() === 20 || newData.val() === 30"
         },
         "players": {
           "$player": {

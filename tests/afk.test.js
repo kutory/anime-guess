@@ -5,7 +5,7 @@ import {
 } from '../src/game/game.js';
 import { classicRules } from '../src/game/modes/classic.js';
 
-const ANIME = Array.from({ length: 20 }, (_, i) => i + 1);
+const ANIME = Array.from({ length: 40 }, (_, i) => i + 1);
 const WRONG = 999;
 
 const newGame = (totalRounds, playerIds = ['anna', 'boris', 'vera']) =>
@@ -39,7 +39,7 @@ function playRounds(game, count, actions) {
 // Анна и Борис каждый раунд жмут и ошибаются, Вера не нажимает.
 const veraIdle = { wrong: ['anna', 'boris'] };
 
-for (const totalRounds of [10, 15]) {
+for (const totalRounds of [10, 20, 30]) {
   test(`${totalRounds} раундов: 3 пропуска - предупреждение, 4-й - штраф, 5-й - удаление`, () => {
     let game = playRounds(newGame(totalRounds), 2, veraIdle);
     assert.equal(hasAfkWarning(game, 'vera'), false);
@@ -61,16 +61,6 @@ for (const totalRounds of [10, 15]) {
     assert.equal(game.phase, 'reveal'); // двое остались, игра идёт дальше
   });
 }
-
-test('5 раундов: 2 пропуска - предупреждение, 3-й - удаление, без штрафа', () => {
-  let game = playRound(newGame(5), veraIdle);
-  assert.equal(hasAfkWarning(game, 'vera'), false);
-  game = playRound(game, veraIdle);
-  assert.equal(hasAfkWarning(game, 'vera'), true);
-  game = playRound(game, veraIdle);
-  assert.deepEqual(game.removedIds, ['vera']);
-  assert.equal(game.scores.vera, 0);
-});
 
 test('нажатие сразу убирает предупреждение и сбрасывает счётчик', () => {
   let game = playRounds(newGame(10), 3, veraIdle);
@@ -104,32 +94,33 @@ test('раунд, где кто-то угадал, не считается пр�
 });
 
 test('убранный игрок не может нажать, раунд идёт без него', () => {
-  let game = playRounds(newGame(5), 3, veraIdle);
+  let game = playRounds(newGame(10), 5, veraIdle);
   game = advanceGame(game, game.round.finishedAt + 10_000);
   const now = game.round.deadline - 1000;
   assert.equal(pressGameBuzzer(game, 'vera', now).round.answeringId, null);
 
   game = playRound(game, veraIdle); // ошиблись оба оставшихся
   assert.equal(game.round.result.reason, 'allWrong');
-  assert.equal(game.scores.vera, 0);
+  assert.equal(game.scores.vera, -1); // только штраф за 4-й пропуск
 });
 
 test('если остался один игрок, он сразу побеждает, даже с меньшим счётом', () => {
-  let game = playRound(newGame(5, ['anna', 'boris']), { right: 'boris' });
-  game = playRounds(game, 3, { wrong: ['anna'] });
+  let game = playRound(newGame(10, ['anna', 'boris']), { right: 'boris' });
+  game = playRounds(game, 5, { wrong: ['anna'] });
   assert.equal(game.phase, 'finished');
-  assert.equal(game.roundNumber, 4);
-  assert.deepEqual(game.scores, { anna: -3, boris: 4 });
+  assert.equal(game.roundNumber, 6);
+  assert.deepEqual(game.scores, { anna: -5, boris: 3 });
   assert.equal(game.winnerId, 'anna');
 });
 
 test('убранный игрок не попадает в лидеры', () => {
-  let game = playRound(newGame(5), { right: 'vera' });
-  game = playRounds(game, 3, veraIdle);
+  let game = playRound(newGame(10), { right: 'vera' });
+  game = playRounds(game, 5, veraIdle);
   game = playRound(game, { right: 'anna' });
+  game = playRounds(game, 3, veraIdle);
   game = advanceGame(game, game.round.finishedAt + 10_000);
   assert.equal(game.phase, 'finished');
-  assert.deepEqual(game.scores, { anna: 1, boris: -3, vera: 4 });
+  assert.deepEqual(game.scores, { anna: -4, boris: -8, vera: 3 });
   assert.equal(game.winnerId, 'anna');
 });
 
@@ -168,7 +159,7 @@ test('все AFK сразу, очков и ошибок поровну: побе
 });
 
 test('кого убрали раньше, тот не побеждает, когда убирают остальных', () => {
-  let game = playRound(newGame(15), { right: 'vera' });
+  let game = playRound(newGame(20), { right: 'vera' });
   game = playRounds(game, 5, veraIdle);
   game = playRound(game, { right: 'anna' });
   game = playRounds(game, 5);
@@ -180,7 +171,7 @@ test('кого убрали раньше, тот не побеждает, ког
 test('никто ни разу не нажал: победителя выбирает жребий, и он всегда один', () => {
   const winners = new Set();
   for (let i = 0; i < 200; i += 1) {
-    const game = playRounds(newGame(5), 3);
+    const game = playRounds(newGame(10), 5);
     assert.equal(game.phase, 'finished');
     assert.equal(game.winnerId, game.lotOrder[0]);
     winners.add(game.winnerId);

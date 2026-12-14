@@ -9,7 +9,7 @@ const { cardMs, answerMs, revealMs } = classicRules;
 
 function newGame(playerIds = ['a', 'b']) {
   const animeIds = Array.from({ length: 30 }, (_, i) => i + 1);
-  return createGame({ rules: classicRules, animeIds, playerIds, totalRounds: 5, now: START });
+  return createGame({ rules: classicRules, animeIds, playerIds, totalRounds: 10, now: START });
 }
 const press = (id, at) => ({ press: { id, at } });
 
@@ -84,7 +84,7 @@ test('при ничьей начинается финал', () => {
     }
     game = updateHostGame(game, turns, now);
   }
-  assert.deepEqual(game.scores, { a: -5, b: -5 });
+  assert.deepEqual(game.scores, { a: -10, b: -10 });
   assert.equal(game.final.number, 1);
   assert.equal(turnKey(game), '5-1-0-0');
 
@@ -135,6 +135,6 @@ test('конец раунда, ответ, пауза и победа: реша�
   assert.equal(predictGame(answering, START + 1000 + answerMs + 5000), answering);
   const paused = updateConnected(newGame(), ['a'], START + 1000);
   assert.equal(predictGame(paused, START + cardMs), paused);
-  const last = { ...newGame(), phase: 'scoreboard', roundNumber: 5, deadline: START, scores: { a: 4, b: 0 } };
+  const last = { ...newGame(), phase: 'scoreboard', roundNumber: 10, deadline: START, scores: { a: 4, b: 0 } };
   assert.equal(predictGame(last, START + 100), last);
 });

@@ -71,7 +71,7 @@ export function startOnlineFlow(root, { rules, animeList, onSolo }) {
   async function enter(roomCode, nick, knownId) {
     const playerId = knownId ?? (await identity.createId());
     let render = null; // null, пока вместо лобби открыт другой экран
-    let state = { lobby: readLobby(null, rules.defaultRounds), isConnected: true, isStarting: false, problem: '' };
+    let state = { lobby: readLobby(null, rules), isConnected: true, isStarting: false, problem: '' };
     let roomData = null;
     let online = null; // игра по сети, появляется сразу после входа
     const show = (changes) => {
@@ -86,7 +86,7 @@ export function startOnlineFlow(root, { rules, animeList, onSolo }) {
       nick,
       onRoom: (data, isConnected) => {
         roomData = data;
-        show({ lobby: readLobby(data, rules.defaultRounds), isConnected });
+        show({ lobby: readLobby(data, rules), isConnected });
         online?.update(data, isConnected);
       },
       onKicked: (text) => {

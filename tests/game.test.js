@@ -5,7 +5,7 @@ import { classicRules } from '../src/game/modes/classic.js';
 
 const START = 1_000_000;
 const at = (seconds) => START + seconds * 1000;
-const ANIME = Array.from({ length: 20 }, (_, i) => i + 1);
+const ANIME = Array.from({ length: 40 }, (_, i) => i + 1);
 const WRONG = 999;
 
 const newGame = (options = {}) =>
@@ -13,7 +13,7 @@ const newGame = (options = {}) =>
     rules: classicRules,
     animeIds: ANIME,
     playerIds: ['anna', 'boris'],
-    totalRounds: 5,
+    totalRounds: 10,
     now: START,
     ...options,
   });
@@ -35,12 +35,14 @@ function playAll(game, winners) {
   return current;
 }
 
-test('по умолчанию 10 раундов, можно 5, 10 и 15', () => {
-  assert.equal(newGame({ totalRounds: undefined }).totalRounds, 10);
-  for (const totalRounds of [5, 10, 15]) {
+test('по умолчанию 20 раундов, можно 10, 20 и 30', () => {
+  assert.equal(newGame({ totalRounds: undefined }).totalRounds, 20);
+  for (const totalRounds of [10, 20, 30]) {
     assert.equal(newGame({ totalRounds }).animeIds.length, totalRounds);
   }
-  assert.throws(() => newGame({ totalRounds: 7 }), /число раундов/);
+  for (const totalRounds of [5, 7, 15]) {
+    assert.throws(() => newGame({ totalRounds }), /число раундов/);
+  }
 });
 
 test('если аниме в базе не хватает, игра не начинается', () => {
@@ -50,8 +52,8 @@ test('если аниме в базе не хватает, игра не нач�
 
 test('аниме не повторяются и берутся из базы', () => {
   for (let i = 0; i < 100; i += 1) {
-    const { animeIds } = newGame({ totalRounds: 15 });
-    assert.equal(new Set(animeIds).size, 15);
+    const { animeIds } = newGame({ totalRounds: 30 });
+    assert.equal(new Set(animeIds).size, 30);
     assert.ok(animeIds.every((id) => ANIME.includes(id)));
   }
 });
@@ -107,10 +109,11 @@ test('пока показывают ответ и таблицу, пробел �
 });
 
 test('после последнего раунда игра заканчивается, побеждает лучший', () => {
-  const game = playAll(newGame(), ['anna', 'boris', 'anna', 'anna', 'boris']);
+  const five = ['anna', 'boris', 'anna', 'anna', 'boris'];
+  const game = playAll(newGame(), [...five, ...five]);
   assert.equal(game.phase, 'finished');
-  assert.equal(game.roundNumber, 5);
-  assert.deepEqual(game.scores, { anna: 12, boris: 8 });
+  assert.equal(game.roundNumber, 10);
+  assert.deepEqual(game.scores, { anna: 24, boris: 16 });
   assert.equal(game.winnerId, 'anna');
   assert.equal(pressGameBuzzer(game, 'anna', at(1000)), game);
 });

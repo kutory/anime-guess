@@ -59,7 +59,7 @@ export function addPlayer(players, { id, nick, joinedAt }, reserved = {}) {
 
 // Готовит комнату к показу. Хост нигде не записан: это тот, кто в комнате дольше
 // всех. Поэтому, когда он уходит, хостом сразу становится следующий.
-export function readLobby(room, defaultRounds) {
+export function readLobby(room, { roundOptions, defaultRounds }) {
   const players = Object.entries(room?.players ?? {})
     .filter(([, { nick }]) => nick)
     .map(([id, { nick, joinedAt, ready }]) => ({ id, nick, joinedAt, ready: Boolean(ready) }))
@@ -68,7 +68,8 @@ export function readLobby(room, defaultRounds) {
   return {
     players: players.map(({ id, nick, ready }) => ({ id, nick, ready, isHost: id === hostId })),
     hostId,
-    totalRounds: room?.totalRounds ?? defaultRounds,
+    // В старой комнате может быть записано число, которое больше нельзя выбрать.
+    totalRounds: roundOptions.includes(room?.totalRounds) ? room.totalRounds : defaultRounds,
     // Хосту жать «Готов» не нужно: он сам запускает игру.
     allReady: players.length >= MIN_PLAYERS && players.slice(1).every(({ ready }) => ready),
   };
