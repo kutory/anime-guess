@@ -1,0 +1,40 @@
+:root { --bg: #090716; --panel: rgba(22, 17, 48, 0.82); --text: #eef0ff; --muted: #9b97c9; --cyan: #22e4ff; --pink: #ff2e92;
+  --hard: #ff2e92; --medium: #ffb02e; --easy: #5dff9d; --super: #22e4ff;
+  --cut: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px); }
+body { font-family: 'Exo 2', sans-serif; color: var(--text); background: radial-gradient(1000px 500px at 85% -5%, #3a1463 0%, transparent 60%), radial-gradient(900px 500px at 0% 100%, #063a55 0%, transparent 60%), var(--bg); background-attachment: fixed; }
+body::before { content: ''; position: fixed; inset: 0; z-index: -1; opacity: 0.16; background-image: linear-gradient(var(--cyan) 1px, transparent 1px), linear-gradient(90deg, var(--cyan) 1px, transparent 1px); background-size: 48px 48px; mask-image: linear-gradient(transparent 40%, black); }
+h1, h2, h3, .round-label, .card-title, .main-button, .round-option span { font-family: 'Unbounded', sans-serif; }
+.styles { background: rgba(9, 7, 22, 0.92); }
+.styles a { color: var(--muted); border: 1px solid #322b63; clip-path: var(--cut); }
+.styles a[aria-current] { color: #070512; background: var(--cyan); }
+.logo h1 { font-size: clamp(2rem, 7vw, 3.6rem); font-weight: 800; text-transform: uppercase; text-shadow: 0 0 18px var(--pink), 3px 0 0 var(--pink), -3px 0 0 var(--cyan); }
+.logo p { color: var(--cyan); letter-spacing: 0.5em; text-transform: uppercase; font-size: 0.85rem; }
+.panel { background: var(--panel); border: 1px solid #3d347a; border-top: 3px solid var(--pink); box-shadow: 0 0 40px rgba(255, 46, 146, 0.15); }
+.muted { color: var(--muted); }
+.text-input, .answer-input { background: #0d0a22; color: var(--text); border: 1px solid #3d347a; border-bottom: 2px solid var(--cyan); }
+.text-input:focus, .answer-input:focus { box-shadow: 0 0 18px rgba(34, 228, 255, 0.4); }
+.small-button, .answer-microphone { background: transparent; color: var(--cyan); border: 1px solid var(--cyan); }
+.player-row { background: #120e2e; border-left: 3px solid var(--cyan); }
+.player-row[data-state='Не готов'] { border-left-color: #554d8c; }
+.avatar { clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); background: linear-gradient(135deg, var(--pink), var(--cyan)); color: #070512; font-weight: 800; }
+.player-state { color: var(--easy); font-weight: 600; }
+[data-state='Не готов'] .player-state { color: var(--muted); }
+.round-option span { border: 1px solid #3d347a; background: #120e2e; clip-path: var(--cut); }
+.round-option input:checked + span { background: var(--pink); color: #12040c; border-color: var(--pink); }
+.main-button { border: 0; color: #070512; font-weight: 800; text-transform: uppercase; background: linear-gradient(90deg, var(--cyan), #8ff3ff 40%, var(--pink)); clip-path: polygon(18px 0, 100% 0, calc(100% - 18px) 100%, 0 100%); }
+.round-label { color: var(--cyan); }
+.timer { background: #171238; transform: skewX(-20deg); }
+.timer-fill { background: repeating-linear-gradient(90deg, var(--cyan) 0 18px, transparent 18px 23px); filter: drop-shadow(0 0 8px var(--cyan)); }
+.card { background: #100c28; border: 2px solid #3d347a; clip-path: var(--cut); }
+.card.is-open { border-color: var(--level); box-shadow: inset 0 0 24px color-mix(in srgb, var(--level) 45%, transparent); }
+.card-title { color: var(--level); text-shadow: 0 0 10px var(--level); font-size: 0.85rem; }
+.card-closed { color: #4c439a; font-family: 'Unbounded'; animation: flicker 2.4s infinite; }
+@keyframes flicker { 0%, 100% { text-shadow: 0 0 22px var(--cyan); } 50% { text-shadow: none; } }
+.status kbd { border: 1px solid var(--cyan); color: var(--cyan); box-shadow: 0 3px 0 var(--cyan); }
+.answer-option { background: #120e2e; }
+.answer-option[aria-selected='true'] { background: #2a1f63; box-shadow: inset 3px 0 0 var(--pink); }
+.reveal strong { color: var(--pink); }
+.score-table td { background: #120e2e; }
+.score-table .place { color: var(--cyan); font-family: 'Unbounded'; }
+.score-table tr:first-child td { background: linear-gradient(90deg, #4a1746, #1b1346); }
+.score-table .score { font-family: 'Unbounded'; }

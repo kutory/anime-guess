@@ -1,0 +1,42 @@
+:root { --bg: #100c26; --panel: #1b1540; --text: #f6efdc; --muted: #a9a0cf; --gold: #f5c76b; --line: #6d5a9e;
+  --hard: #ffc857; --medium: #c58bff; --easy: #66c7ff; --super: #c9d3e0; }
+body { font-family: 'Nunito', sans-serif; color: var(--text); background: radial-gradient(1px 1px at 20% 30%, #fff 50%, transparent 51%) 0 0 / 170px 170px, radial-gradient(1.5px 1.5px at 70% 75%, #ffe9b0 50%, transparent 51%) 0 0 / 230px 230px, radial-gradient(900px 600px at 50% 0%, #34246e 0%, var(--bg) 70%) fixed; }
+h1, h2, h3, .round-label, .card-title, .main-button, .round-option span, .place, .score { font-family: 'Yeseva One', serif; font-weight: 400; }
+.styles { background: rgba(16, 12, 38, 0.94); }
+.styles a { color: var(--muted); border: 1px solid var(--line); border-radius: 999px; }
+.styles a[aria-current] { color: #24160a; background: linear-gradient(#ffe3a6, var(--gold)); border-color: var(--gold); }
+.logo h1 { font-size: clamp(2.3rem, 8vw, 4rem); background: linear-gradient(#fff5d6, var(--gold) 55%, #b9812f); background-clip: text; color: transparent; filter: drop-shadow(0 4px 14px rgba(245, 199, 107, 0.35)); }
+.logo p { color: var(--muted); }
+.logo p::before, .logo p::after { content: ' ✦ '; color: var(--gold); }
+.panel { background: linear-gradient(#211a4c, #151033); border: 2px solid var(--gold); border-radius: 22px; outline: 1px solid var(--line); outline-offset: 5px; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5); }
+.panel h2 { color: var(--gold); }
+.muted { color: var(--muted); }
+.text-input, .answer-input { background: #0e0a24; color: var(--text); border: 1px solid var(--line); border-radius: 999px; }
+.text-input:focus, .answer-input:focus { border-color: var(--gold); box-shadow: 0 0 16px rgba(245, 199, 107, 0.4); }
+.small-button, .answer-microphone { background: #2a2160; color: var(--gold); border: 1px solid var(--gold); border-radius: 999px; }
+.player-row { background: #2a2160; border-radius: 999px; }
+.avatar { border-radius: 50%; border: 2px solid var(--gold); background: radial-gradient(circle at 35% 30%, #6f55c4, #2a1b5e); font-family: 'Yeseva One'; }
+.player-state { color: var(--gold); font-weight: 800; }
+[data-state='Не готов'] .player-state { color: var(--muted); }
+.round-option span { width: 66px; height: 66px; border-radius: 50%; border: 2px solid var(--line); background: #0e0a24; }
+.round-option input:checked + span { border-color: var(--gold); color: var(--gold); box-shadow: 0 0 0 4px rgba(245, 199, 107, 0.25), 0 0 22px var(--gold); }
+.main-button { border: 0; border-radius: 999px; color: #2a1806; background: linear-gradient(#fff0c2, var(--gold) 50%, #d9993c); box-shadow: 0 5px 0 #8a5a1d, 0 10px 24px rgba(245, 199, 107, 0.35); }
+.round-label { color: var(--gold); font-size: 1.15rem; }
+.timer { border-radius: 999px; border: 1px solid var(--gold); background: #0e0a24; padding: 2px; }
+.timer-fill { border-radius: 999px; background: linear-gradient(90deg, #4f7dff, #9a6bff 50%, #ff8ad4); box-shadow: 0 0 12px #9a6bff; }
+.card { background: #171137; border: 3px solid var(--level); border-radius: 16px; outline: 1px solid var(--level); outline-offset: 3px; box-shadow: 0 0 22px color-mix(in srgb, var(--level) 35%, transparent); }
+.card-title { color: #1a1230; background: linear-gradient(90deg, var(--level), color-mix(in srgb, var(--level) 55%, white), var(--level)); }
+.card-points::before { content: '★ '; }
+.card:not(.is-open) .card-body { background: radial-gradient(circle, transparent 0 24%, var(--line) 24.5% 25.5%, transparent 26% 33%, var(--line) 33.5% 34.5%, transparent 35%), repeating-conic-gradient(from 0deg, #241b55 0 15deg, #1b1442 15deg 30deg); }
+.card-closed { color: var(--gold); font-family: 'Yeseva One'; text-shadow: 0 0 20px var(--gold); animation: float 3s ease-in-out infinite; }
+@keyframes float { 50% { transform: translateY(-8px); } }
+.status kbd { border: 1px solid var(--gold); border-radius: 8px; color: var(--gold); }
+.answer-option { border-radius: 999px; background: #1b1540; }
+.answer-option[aria-selected='true'] { background: #35287a; color: var(--gold); }
+.reveal strong { color: var(--gold); }
+.score-table td { background: #2a2160; }
+.score-table td:first-child { border-radius: 999px 0 0 999px; }
+.score-table td:last-child { border-radius: 0 999px 999px 0; }
+.score-table .place { color: var(--gold); }
+.score-table tr:first-child td { background: linear-gradient(#6b4f1f, #4a3517); }
+.score-table tr:first-child .place::before { content: '♛ '; }

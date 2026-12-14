@@ -1,0 +1,37 @@
+:root { --ink: #111013; --paper: #f5f0e4; --muted: #b7b1a6; --red: #ff3b30; --yellow: #ffd60a;
+  --hard: #ff3b30; --medium: #ff9500; --easy: #ffd60a; --super: #f5f0e4; }
+body { font-family: 'Rubik', sans-serif; color: var(--paper); background: radial-gradient(#3a363f 1.4px, transparent 1.6px) 0 0 / 14px 14px, var(--ink); }
+h1, h2, h3, .round-label, .card-title, .main-button, .round-option span, .place, .score { font-family: 'Dela Gothic One', sans-serif; font-weight: 400; }
+.styles { background: var(--ink); border-bottom: 3px solid var(--paper); }
+.styles a { color: var(--paper); border: 2px solid var(--paper); }
+.styles a[aria-current] { background: var(--red); box-shadow: 4px 4px 0 var(--paper); }
+.logo { transform: rotate(-3deg); }
+.logo h1 { font-size: clamp(2.2rem, 8vw, 4.2rem); line-height: 1.05; -webkit-text-stroke: 8px var(--ink); paint-order: stroke fill; text-shadow: 6px 6px 0 var(--red); }
+.logo p { display: inline-block; margin-top: 10px; padding: 2px 18px; background: var(--yellow); color: var(--ink); font-weight: 700; text-transform: uppercase; }
+.panel { background: #1c1a20; border: 4px solid var(--paper); box-shadow: 10px 10px 0 var(--red); }
+.muted { color: var(--muted); }
+.text-input, .answer-input { background: var(--paper); color: var(--ink); border: 3px solid var(--ink); box-shadow: 0 0 0 3px var(--paper); }
+.text-input:focus, .answer-input:focus { box-shadow: 0 0 0 3px var(--yellow); }
+.small-button, .answer-microphone { background: var(--yellow); color: var(--ink); border: 3px solid var(--ink); font-weight: 700; }
+.player-row { background: var(--paper); color: var(--ink); border: 3px solid var(--ink); box-shadow: 4px 4px 0 #000; }
+.avatar { background: var(--ink); color: var(--paper); border-radius: 50%; font-family: 'Dela Gothic One'; }
+.player-state { padding: 2px 10px; background: var(--ink); color: var(--yellow); font-weight: 700; font-size: 0.8rem; transform: rotate(-3deg); }
+[data-state='Не готов'] .player-state { color: var(--muted); }
+.round-option span { border: 3px solid var(--paper); background: var(--ink); }
+.round-option input:checked + span { background: var(--yellow); color: var(--ink); box-shadow: 5px 5px 0 var(--red); }
+.main-button { background: var(--red); color: #fff; border: 3px solid var(--paper); box-shadow: 7px 7px 0 var(--paper); }
+.main-button:active { transform: translate(5px, 5px); box-shadow: 2px 2px 0 var(--paper); }
+.round-label { padding: 2px 12px; background: var(--paper); color: var(--ink); transform: rotate(-2deg); }
+.timer { height: 20px; border: 3px solid var(--paper); background: var(--ink); }
+.timer-fill { background: repeating-linear-gradient(-45deg, var(--red) 0 12px, #c4180f 12px 24px); }
+.card { background: #000; border: 4px solid var(--paper); box-shadow: 7px 7px 0 var(--level); }
+.card-title { background: var(--level); color: var(--ink); border-bottom: 4px solid var(--paper); font-size: 0.9rem; }
+.card-body { background: repeating-conic-gradient(from 0deg, #26232b 0 6deg, #17151a 6deg 12deg); }
+.card-closed { display: grid; place-items: center; width: 40%; aspect-ratio: 1; border-radius: 50%; background: var(--paper); color: var(--ink); border: 5px solid var(--ink); font-family: 'Dela Gothic One'; }
+.status kbd { background: var(--paper); color: var(--ink); box-shadow: 0 4px 0 var(--red); font-weight: 700; }
+.answer-option { border: 2px solid #55505c; background: #1c1a20; }
+.answer-option[aria-selected='true'] { background: var(--paper); color: var(--ink); border-color: var(--paper); }
+.reveal strong { background: var(--red); padding: 0 8px; }
+.score-table td { background: var(--paper); color: var(--ink); font-weight: 700; }
+.score-table .place { background: var(--ink); color: var(--paper); border: 3px solid var(--paper); }
+.score-table tr:first-child td:not(.place) { background: var(--yellow); }
