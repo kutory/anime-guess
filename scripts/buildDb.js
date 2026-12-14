@@ -1,6 +1,6 @@
 // Собирает базу аниме для игры из AniList, Shikimori и MyAnimeList (через Jikan).
 //
-//   npm run db                  - около 300 аниме
+//   npm run db                  - около 1000 аниме
 //   npm run db -- --count=20    - обновить 20 самых популярных, остальные не трогать
 //   npm run db -- --fresh       - скачать всё заново, чтобы обновить базу
 //
@@ -22,7 +22,7 @@ import {
 import { createClient } from './sources.js';
 
 const PROGRESS = new URL('../.cache/progress.json', import.meta.url);
-const BASE_SIZE = 300; // столько аниме держим в игре
+const BASE_SIZE = 1000; // столько аниме держим в игре
 const PAGE = 50; // больше за один запрос сайты не отдают
 const SKIPPED_KINDS = new Set(['music', 'pv', 'cm']); // клипы и реклама
 
