@@ -1,5 +1,6 @@
 // Правила ника и лобби. Здесь нет ни экрана, ни Firebase, поэтому всё проверяется тестами.
-// Комната: { createdAt, totalRounds, players: { [id]: { nick, joinedAt, ready } } }.
+// Комната: { createdAt, totalRounds, players: { [id]: { nick, joinedAt, ready } }, game }.
+// Что лежит в game, описано в hostGame.js.
 
 export const NICK_MIN = 2;
 export const NICK_MAX = 16;

@@ -2,7 +2,7 @@
 import { element } from './helpers.js';
 import { createScoreTable } from './scoreTable.js';
 
-export function showResultScreen(root, { game, players, playerNames, onRestart }) {
+export function showResultScreen(root, { game, players, playerNames, restartText = 'Играть ещё', onRestart }) {
   const panel = element('section', 'panel');
   panel.append(
     element('p', 'muted', 'Игра окончена'),
@@ -17,7 +17,7 @@ export function showResultScreen(root, { game, players, playerNames, onRestart }
   if (players.length === 1 && game.removedIds.includes(players[0].id)) {
     panel.append(element('p', 'warning', 'Вас убрали из игры: вы несколько раундов подряд не нажимали пробел.'));
   }
-  const restart = element('button', 'main-button', 'Играть ещё');
+  const restart = element('button', 'main-button', restartText);
   restart.type = 'button';
   restart.addEventListener('click', onRestart);
   panel.append(createScoreTable(game, playerNames), restart);

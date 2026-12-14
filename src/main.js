@@ -5,11 +5,12 @@ import { createGame, advanceGame, pressGameBuzzer, submitGameAnswer } from './ga
 import { classicRules } from './game/modes/classic.js';
 import { createSearch } from './game/search.js';
 import { startOnlineFlow } from './onlineFlow.js';
+import { listenToBuzzer } from './ui/buzzer.js';
 import { createGameScreen } from './ui/gameScreen.js';
 import { showResultScreen } from './ui/resultScreen.js';
 import { showSetupScreen } from './ui/setupScreen.js';
 
-// Одиночная игра. По сети сама игра пока не подключена, готово только лобби.
+// Игра на одном компьютере. Игра по сети лежит в onlineFlow.js и onlineGame.js.
 const SOLO_PLAYERS = [{ id: 'me', name: 'Вы', key: 'Space', keyName: 'ПРОБЕЛ' }];
 
 const root = document.querySelector('#app');
@@ -29,7 +30,7 @@ async function loadAnime() {
 }
 
 function showStart(animeList) {
-  startOnlineFlow(root, { rules: classicRules, onSolo: () => showSetup(animeList) });
+  startOnlineFlow(root, { rules: classicRules, animeList, onSolo: () => showSetup(animeList) });
 }
 
 function showSetup(animeList) {
@@ -66,16 +67,9 @@ function playGame(animeList, players, startingGame) {
     },
   });
 
-  function onKeyDown(event) {
-    const player = players.find(({ key }) => key === event.code);
-    if (!player) return;
-    // В поле ответа это обычная клавиша. Но если его зажали ещё до появления
-    // поля, повторы (repeat) печатать не нужно.
-    if (event.target instanceof HTMLInputElement && !event.repeat) return;
-    event.preventDefault(); // чтобы страница не прокручивалась
-    if (!event.repeat) game = pressGameBuzzer(game, player.id, Date.now());
-  }
-  window.addEventListener('keydown', onKeyDown);
+  const stopBuzzer = listenToBuzzer(players, (playerId) => {
+    game = pressGameBuzzer(game, playerId, Date.now());
+  });
 
   function frame() {
     const now = Date.now();
@@ -86,7 +80,7 @@ function playGame(animeList, players, startingGame) {
       requestAnimationFrame(frame);
       return;
     }
-    window.removeEventListener('keydown', onKeyDown);
+    stopBuzzer();
     showResultScreen(root, {
       game,
       players,

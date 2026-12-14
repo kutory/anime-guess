@@ -30,6 +30,53 @@
             }
           }
         },
+        "game": {
+          ".validate": "newData.hasChildren(['id', 'hostId', 'state'])",
+          "id": {
+            ".validate": "newData.isString() && newData.val().matches(/^[A-HJKMNP-Z2-9]{6}$/)"
+          },
+          "hostId": {
+            ".validate": "newData.isString() && newData.val().matches(/^[A-HJKMNP-Z2-9]{20}$/)"
+          },
+          "state": {
+            ".validate": "newData.isString() && newData.val().length <= 20000"
+          },
+          "turns": {
+            "$turn": {
+              ".validate": "$turn.matches(/^[0-9]+-[0-9]+-[0-9]+$/) && newData.hasChildren(['press'])",
+              "press": {
+                ".validate": "!data.exists() && newData.hasChildren(['id', 'at'])",
+                "id": {
+                  ".validate": "newData.isString() && newData.val().matches(/^[A-HJKMNP-Z2-9]{20}$/)"
+                },
+                "at": {
+                  ".validate": "newData.val() === now"
+                },
+                "$other": {
+                  ".validate": false
+                }
+              },
+              "answer": {
+                ".validate": "!data.exists() && newData.hasChildren(['animeId', 'at'])",
+                "animeId": {
+                  ".validate": "newData.isNumber()"
+                },
+                "at": {
+                  ".validate": "newData.val() === now"
+                },
+                "$other": {
+                  ".validate": false
+                }
+              },
+              "$other": {
+                ".validate": false
+              }
+            }
+          },
+          "$other": {
+            ".validate": false
+          }
+        },
         "$other": {
           ".validate": false
         }

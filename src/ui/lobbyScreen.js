@@ -1,10 +1,10 @@
-// Экран лобби: ссылка, список игроков, «Готов» и выбор раундов для хоста.
-// Возвращает render({ lobby, isConnected, problem }) - вызывать при каждом изменении.
+// Экран лобби: ссылка, список игроков, «Готов», а для хоста выбор раундов и «Начать».
+// Возвращает render({ lobby, isConnected, isStarting, problem }) - вызывать при каждом изменении.
 import { MAX_PLAYERS, MIN_PLAYERS } from '../online/lobby.js';
 import { element, setText, smallButton } from './helpers.js';
 import { createRoundChoice } from './roundChoice.js';
 
-export function createLobbyScreen(root, { rules, link, playerId, onReady, onTotalRounds, onRename, onLeave }) {
+export function createLobbyScreen(root, { rules, link, playerId, onStart, onReady, onTotalRounds, onRename, onLeave }) {
   const panel = element('section', 'panel');
 
   const linkRow = element('div', 'link-row');
@@ -32,6 +32,9 @@ export function createLobbyScreen(root, { rules, link, playerId, onReady, onTota
   ready.type = 'button';
   let isReady = false;
   ready.addEventListener('click', () => onReady(!isReady));
+  const start = element('button', 'main-button', 'Начать');
+  start.type = 'button';
+  start.addEventListener('click', onStart);
   const status = element('p', 'muted');
   const message = element('p', 'warning form-message');
   message.setAttribute('role', 'alert');
@@ -41,11 +44,11 @@ export function createLobbyScreen(root, { rules, link, playerId, onReady, onTota
   panel.append(
     element('h1', '', 'Комната'),
     element('p', 'muted', 'Отправьте эту ссылку друзьям:'),
-    linkRow, count, list, choice.node, rounds, ready, status, message, buttons,
+    linkRow, count, list, choice.node, rounds, ready, start, status, message, buttons,
   );
   root.replaceChildren(panel);
 
-  return function render({ lobby, isConnected, problem }) {
+  return function render({ lobby, isConnected, isStarting, problem }) {
     const me = lobby.players.find(({ id }) => id === playerId);
     const isHost = Boolean(me?.isHost);
     isReady = Boolean(me?.ready);
@@ -61,6 +64,8 @@ export function createLobbyScreen(root, { rules, link, playerId, onReady, onTota
     ready.hidden = isHost;
     ready.disabled = !me || !isConnected;
     setText(ready, isReady ? 'Я не готов' : 'Готов');
+    start.hidden = !isHost;
+    start.disabled = !lobby.allReady || !isConnected || isStarting;
     setText(status, statusText(lobby, isHost));
     setText(message, isConnected ? problem : 'Связь пропала. Возвращаем вас в комнату…');
   };
@@ -78,5 +83,5 @@ function createPlayerRow({ id, nick, ready, isHost }, playerId) {
 function statusText({ players, allReady }, isHost) {
   if (players.length < MIN_PLAYERS) return 'Ждём игроков: нужно хотя бы двое.';
   if (!allReady) return isHost ? 'Ждём, пока все нажмут «Готов».' : 'Ждём, пока все будут готовы.';
-  return 'Все готовы! Запуск игры по сети появится на следующем шаге.';
+  return isHost ? 'Все готовы, можно начинать!' : 'Все готовы! Игру начинает хост.';
 }

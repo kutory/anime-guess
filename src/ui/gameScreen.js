@@ -163,7 +163,7 @@ function statusText(game, players, playerNames, now) {
   if (game.phase === 'round') return roundStatus(game, players, playerNames, now);
   if (game.final) return finalResultText(game, playerNames, now);
 
-  const verdict = verdictText(game.round, players);
+  const verdict = verdictText(game.round, players, playerNames);
   if (isFinalNext(game)) return `${verdict}. Очков поровну, сейчас начнётся финал!`;
   if (game.roundNumber === game.totalRounds) return `${verdict}. Это был последний раунд, сейчас узнаем победителя`;
   const extraMs = game.phase === 'reveal' ? game.rules.scoreboardMs : 0;
@@ -171,13 +171,14 @@ function statusText(game, players, playerNames, now) {
 }
 
 // Что написать, пока идёт раунд.
-function roundStatus({ round, final }, players, playerNames, now) {
+function roundStatus({ round, final, scores }, players, playerNames, now) {
   if (round.phase === 'answering') {
     const isMe = players.length === 1 && players[0].id === round.answeringId;
     const who = isMe ? 'Вы отвечаете' : `${playerNames[round.answeringId]} отвечает`;
     return `${who}… ${seconds(round.deadline - now)} с`;
   }
   const canPress = players.filter(({ id }) => round.playerIds.includes(id) && !round.blockedIds.includes(id));
+  if (!players.some(({ id }) => id in scores)) return 'Игра уже идёт, вы смотрите';
   if (canPress.length === 0) return final ? 'Идёт финал, вы смотрите' : 'В этом раунде вы больше не отвечаете';
   if (players.length === 1) return `Знаете аниме? Нажмите ${players[0].keyName}`;
   return `Знаете аниме? ${canPress.map(({ name, keyName }) => `${name}: ${keyName}`).join(', ')}`;
@@ -193,12 +194,14 @@ function finalResultText({ final, round, finalAnimeIds, deadline }, playerNames,
   return `Никто не угадал. Следующий финал через ${seconds(deadline - now)} с`;
 }
 
-// Чем закончился раунд для этого игрока.
-function verdictText(round, players) {
+// Чем закончился раунд для этого игрока, а если он не отвечал - кто угадал.
+function verdictText(round, players, playerNames) {
   const points = players.length === 1 ? round.scores[players[0].id] ?? 0 : 0;
   if (points > 0) return `Верно! +${points}`;
   if (points < 0) return `Не угадали: −${-points}`;
-  return 'Раунд закончен';
+  const { winnerId } = round.result;
+  if (winnerId !== null) return `Верный ответ: ${playerNames[winnerId]}, +${round.scores[winnerId]}`;
+  return 'Никто не угадал';
 }
 
 function seconds(ms) {

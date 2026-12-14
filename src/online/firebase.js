@@ -49,6 +49,7 @@ export async function enterRoom({ code, playerId, nick, onRoom, onKicked }) {
   let hasEntered = false;
   let hasLeft = false;
   let joining = null;
+  let clockDifference = 0; // на сколько часы сервера впереди часов компьютера
 
   const found = await explainErrors(get(ref(db, `rooms/${code}/createdAt`)));
   if (!found.exists()) throw new OnlineError('Такой комнаты нет. Проверьте ссылку или создайте новую комнату.');
@@ -91,7 +92,11 @@ export async function enterRoom({ code, playerId, nick, onRoom, onKicked }) {
     });
   }
 
-  const unsubscribes = [];
+  const unsubscribes = [
+    onValue(ref(db, '.info/serverTimeOffset'), (snapshot) => {
+      clockDifference = snapshot.val() ?? 0;
+    }),
+  ];
   function stop() {
     hasLeft = true;
     for (const unsubscribe of unsubscribes) unsubscribe();
@@ -144,7 +149,26 @@ export async function enterRoom({ code, playerId, nick, onRoom, onKicked }) {
     setTotalRounds: (totalRounds) => explainErrors(update(roomRef, { totalRounds })),
     rename: (newNick) => explainErrors(writePlayer(newNick)),
     leave,
+
+    // Игра. Что здесь лежит, описано в hostGame.js.
+    serverNow: () => Date.now() + clockDifference,
+    startGame: (game) => explainErrors(set(ref(db, `rooms/${code}/game`), game)),
+    writeState: (state) => explainErrors(set(ref(db, `rooms/${code}/game/state`), state)),
+    removeGame: () => explainErrors(remove(ref(db, `rooms/${code}/game`))),
+    press: (turn, id) => writeOnce(`${turn}/press`, { id, at: serverTimestamp() }),
+    answer: (turn, animeId) => writeOnce(`${turn}/answer`, { animeId, at: serverTimestamp() }),
   };
+
+  // Записывает действие, только если его место ещё свободно: первым считается тот,
+  // чья запись раньше дошла до сервера. Опоздать - не ошибка.
+  // Свою запись тоже показываем только после ответа сервера (applyLocally: false).
+  function writeOnce(path, value) {
+    return explainErrors(
+      runTransaction(ref(db, `rooms/${code}/game/turns/${path}`), (current) => (current === null ? value : undefined), {
+        applyLocally: false,
+      }),
+    );
+  }
 }
 
 // Firebase без связи ждёт бесконечно, поэтому ограничиваем время сами.
@@ -169,7 +193,7 @@ function toOnlineError(error) {
   if (error instanceof OnlineError) return error;
   console.error(error);
   if (/permission.denied/i.test(`${error.code} ${error.message}`)) {
-    return new OnlineError('База Firebase не разрешает доступ. Возможно, закончился тестовый режим.');
+    return new OnlineError('База Firebase не разрешает доступ. Проверьте, что опубликованы правила из database.rules.json.');
   }
   return new OnlineError('Не получилось связаться с сервером. Попробуйте ещё раз.');
 }
