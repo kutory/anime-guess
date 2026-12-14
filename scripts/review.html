@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Проверка базы аниме</title>
+<style>
+  :root { color-scheme: dark; --bg: #14161c; --panel: #1e212b; --line: #343948; --text: #eceef4; --dim: #9aa1b3; --accent: #7db4ff; --danger: #ff8a8a; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 16px; background: var(--bg); color: var(--text); font: 16px/1.4 system-ui, sans-serif; }
+  main { max-width: 1100px; margin: 0 auto; }
+  header, footer { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  h1 { flex: 1 1 260px; margin: 0; font-size: 1.4rem; }
+  h1 small { display: block; color: var(--dim); font-size: .9rem; font-weight: 400; }
+  button { padding: 9px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--text); font: inherit; cursor: pointer; }
+  button:hover:not(:disabled) { border-color: var(--accent); }
+  button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  button:disabled { opacity: .45; cursor: default; }
+  .danger { color: var(--danger); }
+  .cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin: 14px 0; }
+  .removed .cards { opacity: .3; }
+  .card { padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
+  .card img { display: block; width: 100%; height: 300px; object-fit: contain; border-radius: 8px; background: #0d0e12; }
+  .card p { margin: 8px 0; }
+  .card span { color: var(--dim); font-size: .9rem; }
+  .buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+  #message { min-height: 1.4em; margin: 10px 0; color: var(--danger); }
+</style>
+</head>
+<body>
+<main id="page">
+  <header>
+    <button id="back">← Назад</button>
+    <h1 id="title">Загрузка…</h1>
+    <button id="undo">Отменить последнее</button>
+    <button id="anime" class="danger">Убрать аниме</button>
+    <button id="next">Дальше →</button>
+  </header>
+  <p id="message" role="status"></p>
+  <div class="cards" id="cards"></div>
+</main>
+<script type="module">
+  const LEVELS = { hard: 'HARD', medium: 'MEDIUM', easy: 'EASY', superEasy: 'SUPER EASY' };
+  const $ = (id) => document.getElementById(id);
+  let state = null;
+  let isBusy = false;
+  // Номер аниме в адресе: после F5 остаёмся на том же месте.
+  let index = Math.max(0, Number(location.hash.slice(1)) - 1 || 0);
+
+  async function call(url, options) {
+    isBusy = true;
+    $('message').textContent = '';
+    try {
+      const response = await fetch(url, options);
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error);
+      state = data;
+    } catch (error) {
+      $('message').textContent = error instanceof TypeError
+        ? 'Нет связи со скриптом. Он ещё запущен? (npm run review)'
+        : error.message;
+    }
+    isBusy = false;
+    if (state) draw();
+  }
+  const act = (action, level) => {
+    if (isBusy) return;
+    call('/api/act', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action, level, animeId: state.anime[index].id }),
+    });
+  };
+
+  function element(tag, props, ...children) {
+    const node = Object.assign(document.createElement(tag), props);
+    node.append(...children);
+    return node;
+  }
+
+  function draw() {
+    index = Math.min(index, state.anime.length - 1);
+    history.replaceState(null, '', `#${index + 1}`);
+    const { titles, isRemoved, cards } = state.anime[index];
+    $('title').replaceChildren(
+      titles.ru ?? titles.en ?? titles.romaji,
+      element('small', {}, `${index + 1} из ${state.anime.length} · ${titles.romaji}${isRemoved ? ' · УБРАНО' : ''}`),
+    );
+    $('page').classList.toggle('removed', isRemoved);
+    $('anime').textContent = isRemoved ? 'Вернуть аниме' : 'Убрать аниме';
+    $('undo').disabled = !state.canUndo;
+    $('back').disabled = index === 0;
+    $('next').disabled = index === state.anime.length - 1;
+    $('cards').replaceChildren(...cards.map(({ level, name, fans, image, number, total }) => {
+      const picture = element('img', { src: image, alt: name.en });
+      picture.onerror = () => { $('message').textContent = `Не открылась картинка: ${name.ru ?? name.en}`; };
+      return element('section', { className: 'card' },
+        picture,
+        element('p', {}, element('strong', {}, `${LEVELS[level]}: ${name.ru ?? name.en}`),
+          element('br', {}), element('span', {}, `${name.en} · фанатов: ${fans} · картинка ${number} из ${total}`)),
+        element('div', { className: 'buttons' },
+          element('button', { disabled: isRemoved || total < 2, onclick: () => act('image', level) }, 'Другая картинка'),
+          element('button', { disabled: isRemoved, className: 'danger', onclick: () => act('character', level) }, 'Убрать персонажа')));
+    }));
+  }
+
+  const go = (step) => {
+    index = Math.min(Math.max(index + step, 0), state.anime.length - 1);
+    $('message').textContent = '';
+    draw();
+  };
+  $('back').onclick = () => go(-1);
+  $('next').onclick = () => go(1);
+  $('anime').onclick = () => act('anime');
+  $('undo').onclick = () => act('undo');
+  addEventListener('keydown', ({ key }) => {
+    if (!state) return;
+    if (key === 'ArrowLeft') go(-1);
+    if (key === 'ArrowRight') go(1);
+  });
+  call('/api/state');
+</script>
+</body>
+</html>

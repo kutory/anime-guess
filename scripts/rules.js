@@ -87,6 +87,17 @@ export function findRussianName(name, nicknames, shikimoriCharacters) {
   return matches.sort((a, b) => b.share - a.share)[0]?.russian ?? null;
 }
 
+// Тот же персонаж на Shikimori целиком (с номером и картинкой) или null.
+export function findSameCharacter(name, nicknames, shikimoriCharacters) {
+  // Поиск возвращает поле russian, поэтому кладём в него самого персонажа.
+  const list = shikimoriCharacters.map((character) => ({ ...character, russian: character }));
+  return (
+    findRussianName(name, nicknames, list) ??
+    findSimilarRussianName(name, list) ??
+    findRussianNameBySynonym(name, list)
+  );
+}
+
 // Последняя попытка: имя совпало с любым синонимом, даже из одного слова.
 export function findRussianNameBySynonym(name, shikimoriCharacters) {
   return findClosest([name], withSynonyms(shikimoriCharacters)).russian;

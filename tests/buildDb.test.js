@@ -126,7 +126,7 @@ test('названия: без года, повторов и чужих алфа
 test('собранная база подходит для игры', () => {
   const { formatVersion, anime } = JSON.parse(readFileSync(new URL('../public/data/anime.json', import.meta.url), 'utf8'));
   assert.equal(formatVersion, 1);
-  assert.ok(anime.length >= 19); // 15 раундов и 4 финала
+  assert.ok(anime.length >= 34); // 30 раундов и 4 финала
   assert.equal(new Set(anime.map(({ id }) => id)).size, anime.length);
   const search = createSearch(anime);
   for (const { id, titles, characters } of anime) {

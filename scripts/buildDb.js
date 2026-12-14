@@ -1,36 +1,42 @@
-// Собирает базу аниме для игры из AniList и Shikimori.
+// Собирает базу аниме для игры из AniList, Shikimori и MyAnimeList (через Jikan).
 //
 //   npm run db                  - около 300 аниме
-//   npm run db -- --count=20    - столько, сколько указано
+//   npm run db -- --count=20    - обновить 20 самых популярных, остальные не трогать
 //   npm run db -- --fresh       - скачать всё заново, чтобы обновить базу
 //
 // Если сборку прервать, та же команда продолжит с того же места. Игра до конца
 // сборки работает на прежней базе.
 //
-// Результат: public/data/anime.json. Формат описан в GAME_DESIGN.md.
+// Результат: public/data/anime.json (для игры) и data/candidates.json (запасные
+// картинки и персонажи для страницы проверки, npm run review). Решения с этой
+// страницы берутся из data/decisions.json. Форматы описаны в GAME_DESIGN.md.
+import { readFile } from 'node:fs/promises';
 import { parseArgs } from 'node:util';
-import { clearProgress, loadProgress, saveProgress, writeSafely } from './progress.js';
+import { isAnimeRemoved, keepRemoved, mergeBase, pickPool, resolveCards, resolveImages, toGameEntry } from './decisions.js';
+import { loadCandidates, loadDecisions, OUTPUT, saveBase, saveCandidates } from './files.js';
+import { clearProgress, loadProgress, saveProgress } from './progress.js';
 import {
   cleanTitle, collectAliases, continuesTitle, findConnected, findRussianName,
-  findRussianNameBySynonym, findSimilarRussianName, isGuest, isUsable, pickCharacters,
+  findRussianNameBySynonym, findSameCharacter, findSimilarRussianName, isGuest, isUsable, pickCharacters,
 } from './rules.js';
 import { createClient } from './sources.js';
 
-const OUTPUT = new URL('../public/data/anime.json', import.meta.url);
 const PROGRESS = new URL('../.cache/progress.json', import.meta.url);
+const BASE_SIZE = 300; // столько аниме держим в игре
 const PAGE = 50; // больше за один запрос сайты не отдают
 const SKIPPED_KINDS = new Set(['music', 'pv', 'cm']); // клипы и реклама
 
 const { values: options } = parseArgs({
-  options: { count: { type: 'string', default: '300' }, fresh: { type: 'boolean', default: false } },
+  options: { count: { type: 'string', default: String(BASE_SIZE) }, fresh: { type: 'boolean', default: false } },
 });
 const count = Number(options.count);
 if (!Number.isInteger(count) || count < 1) throw new Error('--count должен быть целым числом больше нуля');
 
 const progress = await loadProgress(PROGRESS, { count, fresh: options.fresh });
 const fresh = progress?.fresh ?? options.fresh;
-const request = createClient({ fresh });
-const result = progress?.result ?? [];
+const { request, loadMalPictures, fingerprint } = createClient({ fresh });
+const decisions = await loadDecisions();
+const result = (progress?.result ?? []).filter(({ id }) => !isAnimeRemoved(decisions, id));
 const skipped = progress?.skipped ?? [];
 const usedMalIds = new Set(progress?.usedMalIds); // все части уже просмотренных франшиз
 if (progress) console.log(`Продолжаю прерванную сборку: уже готово ${result.length} из ${count}`);
@@ -39,7 +45,8 @@ for (let page = 1; result.length < count; page += 1) {
   for (const anime of popular) {
     if (result.length === count) break;
     if (usedMalIds.has(anime.malId)) continue; // эта франшиза уже есть
-    const entry = await buildEntry(anime);
+    const entry = await buildEntry(anime); // у убранного тоже: так пропустим все его части
+    if (isAnimeRemoved(decisions, anime.anilistId)) entry.problem ??= 'убрано при проверке';
     if (entry.problem) {
       skipped.push(`${anime.name}: ${entry.problem}`);
     } else {
@@ -50,9 +57,14 @@ for (let page = 1; result.length < count; page += 1) {
   }
   if (isLastPage) break;
 }
-await save(result);
+const { anime: oldBase } = JSON.parse(await readFile(OUTPUT, 'utf8'));
+const base = mergeBase(oldBase, result.map((entry) => toGameEntry(entry, decisions)), decisions.removedAnime, BASE_SIZE);
+await saveBase(base);
+await saveCandidates(keepRemoved(await loadCandidates().catch(() => []), result, decisions));
 await clearProgress(PROGRESS);
-console.log(`\nГотово: ${result.length} аниме в public/data/anime.json`);
+console.log(`\nГотово: пересобрано ${result.length}, всего в базе ${base.length} аниме`);
+const withoutMal = result.filter(({ malMissing }) => malMissing).length;
+if (withoutMal > 0) console.log(`Без картинок MyAnimeList (Jikan не ответил): ${withoutMal} аниме. Запустите сборку ещё раз позже`);
 if (skipped.length > 0) console.log(`Пропущены:\n  ${skipped.join('\n  ')}`);
 
 // Страница популярных аниме. Самая популярная часть франшизы встретится первой.
@@ -111,34 +123,63 @@ async function buildEntry({ anilistId, malId, name, franchise }) {
 
   const usable = (await loadCharacters(anilistId)).filter((character) => isUsable(character));
   const appearances = await loadAppearances(usable.map(({ id }) => id));
-  const picked = pickCharacters(
-    usable.filter((character) => !isGuest(character, appearances.get(character.id) ?? [], franchiseIds)),
-  );
+  const cast = usable.filter((character) => !isGuest(character, appearances.get(character.id) ?? [], franchiseIds));
+  const picked = pickCharacters(cast);
   if (!picked) return { problem: 'не хватает персонажей' };
-
-  const shikimoriCharacters = await loadShikimoriCharacters(malId);
-  const toCard = async ({ name, otherNames, image }) => ({
-    name: {
-      ru:
-        findRussianName(name, otherNames, shikimoriCharacters) ??
-        findSimilarRussianName(name, shikimoriCharacters) ??
-        (await searchRussianName(name)) ??
-        findRussianNameBySynonym(name, shikimoriCharacters),
-      en: name,
-    },
-    image,
-  });
-  return {
+  const entry = {
     id: anilistId,
     titles,
     aliases,
-    characters: {
-      hard: await toCard(picked.hard),
-      medium: await toCard(picked.medium),
-      easy: await toCard(picked.easy),
-      superEasy: await toCard(picked.superEasy),
-    },
+    picked: Object.fromEntries(Object.entries(picked).map(([level, { id }]) => [level, id])),
+    characters: cast,
   };
+  if (!resolveCards(entry, decisions)) return { problem: 'не хватает персонажей после проверки' };
+
+  const shikimoriCharacters = await loadShikimoriCharacters(malId);
+  const findName = async ({ name, otherNames }) =>
+    findRussianName(name, otherNames, shikimoriCharacters) ??
+    findSimilarRussianName(name, shikimoriCharacters) ??
+    (await searchRussianName(name)) ??
+    findRussianNameBySynonym(name, shikimoriCharacters);
+
+  entry.characters = [];
+  for (const character of pickPool({ ...entry, characters: cast }, decisions)) {
+    const same = findSameCharacter(character.name, character.otherNames, shikimoriCharacters);
+    const malPictures = same ? await loadMalPictures(same.id) : []; // номера персонажей там те же
+    if (!malPictures) entry.malMissing = true;
+    // На Shikimori обычно кадр, на AniList чаще арт или манга, поэтому он последний.
+    const images = await keepDifferent([same?.poster?.originalUrl, ...(malPictures ?? []), character.image]);
+    if (images.length === 0) continue;
+    const { id, role, fans } = character;
+    entry.characters.push({ id, name: { ru: await findName(character), en: character.name }, role, fans, images });
+  }
+  if (!resolveCards(entry, decisions)) return { problem: 'не хватает персонажей с картинками' };
+  await checkChosenImages(entry);
+  return entry;
+}
+
+// Убирает картинки, которые не открываются, и одинаковые файлы с разных сайтов.
+async function keepDifferent(urls) {
+  const byFile = new Map();
+  for (const url of urls.filter(Boolean)) {
+    const file = await fingerprint(url);
+    if (file && !byFile.has(file)) byFile.set(file, url);
+  }
+  return [...byFile.values()];
+}
+
+// Выбранная при проверке картинка могла исчезнуть с сайта или смениться.
+async function checkChosenImages(entry) {
+  const wanted = decisions.anime[entry.id] ?? {};
+  for (const id of Object.values(resolveCards(entry, decisions))) {
+    const { name } = entry.characters.find((character) => character.id === id);
+    const { all, current } = resolveImages(entry, id, decisions);
+    const chosen = wanted.images?.[id];
+    if (chosen && !all.includes(chosen)) console.log(`  ${name.en}: выбранной картинки больше нет, взята другая`);
+    if (wanted.extra?.[id]?.includes(current) && !(await fingerprint(current, { recheck: true }))) {
+      console.log(`  ${name.en}: выбранный кадр не открывается, его нужно заменить: ${current}`);
+    }
+  }
 }
 
 // Все части франшизы с Shikimori.
@@ -242,7 +283,7 @@ async function loadAppearances(characterIds) {
 async function loadShikimoriCharacters(malId) {
   const { animes } = await request(
     'shikimori',
-    'query ($ids: String) { animes(ids: $ids) { characterRoles { character { name russian synonyms } } } }',
+    'query ($ids: String) { animes(ids: $ids) { characterRoles { character { id name russian synonyms poster { originalUrl } } } } }',
     { ids: String(malId) },
   );
   return animes[0].characterRoles.map(({ character }) => character);
@@ -256,10 +297,4 @@ async function searchRussianName(name) {
     { name },
   );
   return findRussianName(name, [], characters);
-}
-
-// Одно аниме на строку: файл меньше, а в git видно, что именно изменилось.
-async function save(anime) {
-  const lines = anime.map((entry) => `    ${JSON.stringify(entry)}`).join(',\n');
-  await writeSafely(OUTPUT, `{\n  "formatVersion": 1,\n  "anime": [\n${lines}\n  ]\n}\n`);
 }
