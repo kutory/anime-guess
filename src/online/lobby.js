@@ -41,14 +41,18 @@ export function parseRoomCode(text) {
 }
 
 // Добавляет игрока или меняет ему ник, если он уже в комнате.
+// reserved - { [id]: ник } игроков, которых ждут обратно: их места и ники заняты.
 // Возвращает { players } или { problem } с текстом ошибки.
-export function addPlayer(players, { id, nick, joinedAt }) {
+export function addPlayer(players, { id, nick, joinedAt }, reserved = {}) {
   const current = players ?? {};
-  const others = Object.entries(current).filter(([otherId]) => otherId !== id);
-  if (others.some(([, other]) => other.nick?.toLowerCase() === nick.toLowerCase())) {
+  const taken = { ...reserved };
+  for (const [otherId, other] of Object.entries(current)) taken[otherId] = other.nick;
+  delete taken[id];
+  const otherNicks = Object.values(taken);
+  if (otherNicks.some((other) => other?.toLowerCase() === nick.toLowerCase())) {
     return { problem: `Ник «${nick}» в этой комнате уже занят. Выберите другой.` };
   }
-  if (others.length >= MAX_PLAYERS) return { problem: `В комнате уже ${MAX_PLAYERS} игроков, мест нет.` };
+  if (otherNicks.length >= MAX_PLAYERS) return { problem: `В комнате уже ${MAX_PLAYERS} игроков, мест нет.` };
   const me = current[id] ?? { joinedAt, ready: false };
   return { players: { ...current, [id]: { ...me, nick } } };
 }

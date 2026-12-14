@@ -5,33 +5,32 @@
 // В комнате игра лежит так:
 //   game: {
 //     id       - номер игры, у каждой новой игры свой
-//     hostId   - чей браузер ведёт игру
-//     state    - { game, playerNames } одной строкой. Записывает только хост.
-//                Строка, а не объект: Firebase не хранит null и пустые списки.
+//     host     - { id, key }: чей браузер ведёт игру и его ключ
+//     state    - { key, json }. json - это { game, playerNames } одной строкой: Firebase
+//                не хранит null и пустые списки. Записывает только хост. База принимает
+//                запись, только если key совпал с ключом хоста. Поэтому записи прежнего
+//                хоста, застрявшие при обрыве связи, игру не испортят.
 //     turns    - действия игроков: { [ход]: { press: { id, at }, answer: { animeId, at } } }
 //   }
 // Ход - это один раз, когда можно нажать пробел. В каждом ходе база принимает только
 // первое нажатие, поэтому двое отвечать не могут. at - время сервера Firebase.
 
-import { advanceGame, createGame, pressGameBuzzer, submitGameAnswer } from '../game/game.js';
+import {
+  advanceGame, pressGameBuzzer, restartRound, shiftDeadlines, submitGameAnswer, updateConnected,
+} from '../game/game.js';
 
 // Хост немного ждёт, прежде чем открыть карточку или закончить время: нажатие,
 // сделанное в последний момент, ещё может быть в пути.
 export const WAIT_MS = 400;
 
-// AFK по сети пока выключен: пороги такие, что до них не дойти.
-function withoutAfk(rules) {
-  const never = { warnAt: Number.MAX_SAFE_INTEGER, removeAt: Number.MAX_SAFE_INTEGER };
-  return { ...rules, afkByRounds: Object.fromEntries(rules.roundOptions.map((count) => [count, never])) };
-}
+// Если таймер истёк настолько раньше паузы, значит хост завис ещё до неё
+// и продолжать эту карточку нечестно.
+const LATE_MS = 3_000;
 
-export function createHostGame({ rules, ...options }) {
-  return createGame({ rules: withoutAfk(rules), ...options });
-}
-
-// Название текущего хода. Меняется с новым раундом, финалом и после каждой ошибки.
-export function turnKey({ roundNumber, final, round }) {
-  return `${roundNumber}-${final?.number ?? 0}-${round.blockedIds.length}`;
+// Название текущего хода. Меняется с новым раундом, финалом, после каждой ошибки
+// и когда раунд начинают заново.
+export function turnKey({ roundNumber, final, round, restarts }) {
+  return `${roundNumber}-${final?.number ?? 0}-${restarts}-${round.blockedIds.length}`;
 }
 
 // Может ли игрок сейчас нажать пробел.
@@ -44,27 +43,53 @@ export function canPress({ phase, round }, playerId) {
   );
 }
 
-// Применяет действия игроков и прошедшее время. Если ничего не случилось,
-// возвращает тот же самый объект.
-export function updateHostGame(game, turns, now) {
-  let current = game;
-  for (;;) {
-    const next = applyTurn(current, turns?.[turnKey(current)]);
-    if (next === current) break;
-    current = next;
-  }
+// Применяет обрывы связи, действия игроков и прошедшее время. Если ничего
+// не случилось, возвращает тот же самый объект.
+export function updateHostGame(game, turns, now, connectedIds = game.playerIds) {
+  const current = applyTurns(updateConnected(game, connectedIds, now), turns);
   return advanceGame(current, now - WAIT_MS);
 }
 
-function applyTurn(game, turn) {
-  if (game.phase !== 'round' || !turn?.press) return game;
+// Продолжает игру после того, как хоста не было с pausedAt до now.
+// hostId - хост, который пропал. connectedIds - кто на связи сейчас.
+export function resumeHostGame({ game, turns, hostId, connectedIds, pausedAt, now }) {
+  if (game.phase === 'finished') return game;
+  // Действия, которые прежний хост мог не успеть обработать.
+  let current = applyTurns(game, turns, pausedAt);
+  // Прежний хост отключился раньше, чем это заметили остальные.
+  if (!connectedIds.includes(hostId)) {
+    current = updateConnected(current, current.playerIds.filter((id) => id !== hostId && !(id in current.away)), pausedAt);
+  }
+  if (current.phase === 'finished') return current;
+
+  const deadline = current.phase === 'round' ? current.round.deadline : current.deadline;
+  const isLate = pausedAt - deadline > LATE_MS;
+  if (current.phase !== 'round') return shiftDeadlines(current, isLate ? now - deadline : now - pausedAt);
+
+  const { answeringId } = current.round;
+  const answererLeft = answeringId !== null && !connectedIds.includes(answeringId);
+  return isLate || answererLeft ? restartRound(current, now) : shiftDeadlines(current, now - pausedAt);
+}
+
+// until - действия позже этого времени пока не трогать.
+function applyTurns(game, turns, until = Infinity) {
+  let current = game;
+  for (;;) {
+    const next = applyTurn(current, turns?.[turnKey(current)], until);
+    if (next === current) return current;
+    current = next;
+  }
+}
+
+function applyTurn(game, turn, until) {
+  if (game.phase !== 'round' || !turn?.press || turn.press.at > until) return game;
   const { round } = game;
   if (round.phase === 'cards') {
     // Если нажатие шло дольше WAIT_MS, карточка уже открылась: считаем, что нажали сразу после.
     const cardOpenedAt = round.deadline - round.rules.cardMs;
     return pressGameBuzzer(game, turn.press.id, Math.max(turn.press.at, cardOpenedAt));
   }
-  if (round.phase === 'answering' && turn.answer) {
+  if (round.phase === 'answering' && turn.answer && turn.answer.at <= until) {
     return submitGameAnswer(game, round.answeringId, turn.answer.animeId, turn.answer.at);
   }
   return game;
@@ -76,4 +101,13 @@ export function packState(game, playerNames) {
 
 export function unpackState(text) {
   return JSON.parse(text);
+}
+
+// За кем в комнате держат место и ник: игроки незаконченной игры, даже если они
+// сейчас отключились. Возвращает { [id]: ник }.
+export function reservedNicks(gameNode) {
+  if (!gameNode?.state?.json) return {};
+  const { game, playerNames } = unpackState(gameNode.state.json);
+  if (game.phase === 'finished') return {};
+  return Object.fromEntries(game.playerIds.map((id) => [id, playerNames[id]]));
 }

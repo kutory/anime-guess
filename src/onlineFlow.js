@@ -1,31 +1,42 @@
 // Путь игрока: ник -> создать комнату или войти по ссылке -> лобби -> игра -> лобби.
-import { parseRoomCode, randomCode, readLobby } from './online/lobby.js';
+import { createIdentity } from './online/identity.js';
+import { parseRoomCode, readLobby } from './online/lobby.js';
 import { createOnlineGame } from './onlineGame.js';
 import { showNickScreen } from './ui/nickScreen.js';
 import { createLobbyScreen } from './ui/lobbyScreen.js';
 
 const NICK_KEY = 'guess-anime.nick';
-const PLAYER_KEY = 'guess-anime.player';
-const ROOM_KEY = 'guess-anime.room';
+const CLOSED_GAME_KEY = 'guess-anime.closedGame';
+const LEFT_AT_KEY = 'guess-anime.leftAt';
 
 // onSolo - игрок выбрал игру на одном компьютере.
 export function startOnlineFlow(root, { rules, animeList, onSolo }) {
-  // Ник общий для всего браузера, а номер игрока у каждой вкладки свой:
-  // так в двух вкладках можно проверить игру вдвоём. F5 номер не меняет.
-  const playerId = readStorage(sessionStorage, PLAYER_KEY) ?? randomCode(20);
-  writeStorage(sessionStorage, PLAYER_KEY, playerId);
+  const identity = createIdentity({
+    session: lazyStorage(() => sessionStorage),
+    local: lazyStorage(() => localStorage),
+    locks: navigator.locks,
+  });
   const getNick = () => readStorage(localStorage, NICK_KEY) ?? '';
 
   const params = new URLSearchParams(location.search);
   const code = parseRoomCode(params.get('room'));
-  if (code && readStorage(sessionStorage, ROOM_KEY) === code && getNick()) {
-    // Страницу обновили: сразу возвращаемся в ту же комнату.
-    root.textContent = 'Возвращаемся в комнату…';
-    enter(code, getNick()).catch((error) => showJoin(code, error.message));
-  } else if (code) {
-    showJoin(code);
+  if (code) {
+    comeBack(code);
   } else {
     showHome(params.has('room') ? 'Ссылка на комнату неправильная. Попросите прислать её ещё раз.' : '');
+  }
+
+  // Если этот браузер уже был в комнате (страницу обновили или закрыли), возвращает
+  // его туда тем же игроком. Если нет - спрашивает ник.
+  async function comeBack(roomCode) {
+    root.textContent = 'Заходим в комнату…';
+    const me = await identity.recall(roomCode);
+    if (!me) return showJoin(roomCode);
+    try {
+      await enter(roomCode, me.nick, me.id);
+    } catch (error) {
+      showJoin(roomCode, error.message, me.id);
+    }
   }
 
   function showHome(problem) {
@@ -44,19 +55,21 @@ export function startOnlineFlow(root, { rules, animeList, onSolo }) {
     });
   }
 
-  function showJoin(roomCode, problem) {
+  // playerId - номер, под которым этот игрок уже был в комнате.
+  function showJoin(roomCode, problem, playerId) {
     showNickScreen(root, {
       title: 'Вас позвали в игру',
       hint: 'Введите ник, под которым вас увидят остальные.',
       nick: getNick(),
       buttonText: 'Войти в комнату',
       problem,
-      onSubmit: (nick) => enter(roomCode, nick),
+      onSubmit: (nick) => enter(roomCode, nick, playerId),
       extraButtons: [{ text: 'На главную', onClick: () => showHome() }],
     });
   }
 
-  async function enter(roomCode, nick) {
+  async function enter(roomCode, nick, knownId) {
+    const playerId = knownId ?? (await identity.createId());
     let render = null; // null, пока вместо лобби открыт другой экран
     let state = { lobby: readLobby(null, rules.defaultRounds), isConnected: true, isStarting: false, problem: '' };
     let roomData = null;
@@ -74,17 +87,16 @@ export function startOnlineFlow(root, { rules, animeList, onSolo }) {
       onRoom: (data, isConnected) => {
         roomData = data;
         show({ lobby: readLobby(data, rules.defaultRounds), isConnected });
-        online?.update(data);
+        online?.update(data, isConnected);
       },
       onKicked: (text) => {
         render = null;
         online?.stop();
-        forgetRoom();
-        showJoin(roomCode, text);
+        showJoin(roomCode, text, playerId);
       },
     });
     writeStorage(localStorage, NICK_KEY, nick);
-    writeStorage(sessionStorage, ROOM_KEY, roomCode);
+    identity.remember({ code: roomCode, id: playerId, nick });
     setAddress(roomCode);
     showLobby();
     online = createOnlineGame(root, {
@@ -92,15 +104,15 @@ export function startOnlineFlow(root, { rules, animeList, onSolo }) {
       animeList,
       playerId,
       connection: room,
+      memory: tabMemory,
       onOpen: () => {
         render = null;
         // К следующей игре нужно снова нажать «Готов».
         room.setReady(false).catch(console.error);
       },
       onClose: showLobby,
-      onError: (error) => show({ problem: error.message }),
     });
-    if (roomData) online.update(roomData);
+    if (roomData) online.update(roomData, state.isConnected);
 
     // Ошибку показываем прямо в лобби.
     function run(action) {
@@ -131,7 +143,7 @@ export function startOnlineFlow(root, { rules, animeList, onSolo }) {
         onLeave: () => {
           render = null;
           online.stop();
-          forgetRoom();
+          identity.forget(playerId);
           room.leave().catch(console.error);
           showHome();
         },
@@ -149,6 +161,7 @@ export function startOnlineFlow(root, { rules, animeList, onSolo }) {
         onSubmit: async (newNick) => {
           await room.rename(newNick);
           writeStorage(localStorage, NICK_KEY, newNick);
+          identity.remember({ code: roomCode, id: playerId, nick: newNick });
           if (!online.isOpen()) showLobby(); // пока меняли ник, могла начаться игра
         },
         extraButtons: [{ text: 'Отмена', onClick: showLobby }],
@@ -157,8 +170,30 @@ export function startOnlineFlow(root, { rules, animeList, onSolo }) {
   }
 }
 
-function forgetRoom() {
-  writeStorage(sessionStorage, ROOM_KEY, '');
+// Что помнит эта вкладка об игре, даже после F5.
+const tabMemory = {
+  // Игра, из которой игрок уже вернулся в лобби.
+  get closedGame() {
+    return readStorage(sessionStorage, CLOSED_GAME_KEY);
+  },
+  set closedGame(id) {
+    writeStorage(sessionStorage, CLOSED_GAME_KEY, id);
+  },
+  // Когда хост обновил страницу.
+  get leftAt() {
+    return Number(readStorage(sessionStorage, LEFT_AT_KEY)) || null;
+  },
+  set leftAt(time) {
+    writeStorage(sessionStorage, LEFT_AT_KEY, time ?? '');
+  },
+};
+
+// Браузер может запретить даже обращение к хранилищу, поэтому обращаемся в последний момент.
+function lazyStorage(getStorage) {
+  return {
+    getItem: (key) => getStorage().getItem(key),
+    setItem: (key, value) => getStorage().setItem(key, value),
+  };
 }
 
 function roomLink(code) {

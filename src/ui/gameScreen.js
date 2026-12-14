@@ -13,7 +13,8 @@ const LEVEL_NAMES = {
 };
 
 // Создаёт экран внутри root. Возвращает функцию render, которую нужно вызывать
-// с текущим состоянием игры, аниме этого раунда и временем.
+// с текущим состоянием игры, аниме этого раунда и временем. Для игры по сети ещё
+// awayIds - кто отключился, notice - важное сообщение.
 // players - кто сидит за этим экраном: [{ id, name, keyName }]. Обычно один человек.
 // playerNames - имена всех игроков по id. search и onAnswer нужны полю ответа.
 export function createGameScreen(root, { rules, players, playerNames, search, onAnswer }) {
@@ -32,10 +33,14 @@ export function createGameScreen(root, { rules, players, playerNames, search, on
   const grid = element('section', 'cards');
   grid.append(...cards.map((card) => card.node));
 
+  // Кто играет и кто отключился. Нужно, только если не все сидят за этим экраном.
+  const playersLine = element('p', 'players-line');
+  let shownPlayers;
+  const noticeLine = element('p', 'warning');
   const afkWarning = element('p', 'warning', 'Вы давно не нажимали пробел. Если так пойдёт дальше, вас уберут из игры.');
 
   const scoreboard = element('section', 'panel');
-  let scoreboardRound = null; // для какого раунда нарисована таблица
+  let shownScores = null; // какая таблица нарисована
 
   const answerMain = element('strong', 'reveal-title');
   const answerSecond = element('span', 'muted');
@@ -46,11 +51,11 @@ export function createGameScreen(root, { rules, players, playerNames, search, on
 
   const answerBox = createAnswerBox({ search, onAnswer });
 
-  root.replaceChildren(header, afkWarning, grid, scoreboard, reveal, status, answerBox.node);
+  root.replaceChildren(header, playersLine, noticeLine, afkWarning, grid, scoreboard, reveal, status, answerBox.node);
 
   let preloaded; // аниме, картинки которого уже загружаются
 
-  return function render(game, anime, now) {
+  return function render(game, anime, now, { awayIds = [], notice = '' } = {}) {
     const { round } = game;
     if (anime !== preloaded) {
       preloaded = anime;
@@ -62,6 +67,15 @@ export function createGameScreen(root, { rules, players, playerNames, search, on
     timerFill.style.transform = `scaleX(${msLeft / round.rules.cardMs})`;
     timer.classList.toggle('is-paused', round.phase === 'answering');
     setText(timerText, timerLabel(round, msLeft));
+
+    const playersKey = `${game.playerIds} ${awayIds}`;
+    if (playersKey !== shownPlayers) {
+      shownPlayers = playersKey;
+      playersLine.hidden = game.playerIds.length <= players.length;
+      playersLine.replaceChildren(...game.playerIds.map((id) => createPlayerTag(playerNames[id], awayIds.includes(id))));
+    }
+    setText(noticeLine, notice);
+    noticeLine.hidden = !notice;
 
     const isReveal = game.phase === 'reveal';
     const isScoreboard = game.phase === 'scoreboard';
@@ -85,14 +99,21 @@ export function createGameScreen(root, { rules, players, playerNames, search, on
     setText(answerSecond, isReveal ? titles.second ?? '' : '');
 
     scoreboard.hidden = !isScoreboard;
-    if (isScoreboard && scoreboardRound !== game.roundNumber) {
-      scoreboardRound = game.roundNumber;
-      scoreboard.replaceChildren(element('h2', '', 'Очки'), createScoreTable(game, playerNames));
+    const scoresKey = `${game.roundNumber} ${playersKey}`;
+    if (isScoreboard && shownScores !== scoresKey) {
+      shownScores = scoresKey;
+      scoreboard.replaceChildren(element('h2', '', 'Очки'), createScoreTable(game, playerNames, awayIds));
     }
 
     setText(status, statusText(game, players, playerNames, now));
     answerBox.setOpen(players.some(({ id }) => id === round.answeringId));
   };
+}
+
+function createPlayerTag(name, isAway) {
+  const tag = element('span', 'player-tag', name);
+  if (isAway) tag.append(element('span', 'player-away', ' отключился'));
+  return tag;
 }
 
 function createCard({ id, points }) {
@@ -171,7 +192,7 @@ function statusText(game, players, playerNames, now) {
 }
 
 // Что написать, пока идёт раунд.
-function roundStatus({ round, final, scores }, players, playerNames, now) {
+function roundStatus({ round, final, scores, playerIds }, players, playerNames, now) {
   if (round.phase === 'answering') {
     const isMe = players.length === 1 && players[0].id === round.answeringId;
     const who = isMe ? 'Вы отвечаете' : `${playerNames[round.answeringId]} отвечает`;
@@ -179,6 +200,7 @@ function roundStatus({ round, final, scores }, players, playerNames, now) {
   }
   const canPress = players.filter(({ id }) => round.playerIds.includes(id) && !round.blockedIds.includes(id));
   if (!players.some(({ id }) => id in scores)) return 'Игра уже идёт, вы смотрите';
+  if (!players.some(({ id }) => playerIds.includes(id))) return 'Вы выбыли из игры, но можете смотреть дальше';
   if (canPress.length === 0) return final ? 'Идёт финал, вы смотрите' : 'В этом раунде вы больше не отвечаете';
   if (players.length === 1) return `Знаете аниме? Нажмите ${players[0].keyName}`;
   return `Знаете аниме? ${canPress.map(({ name, keyName }) => `${name}: ${keyName}`).join(', ')}`;

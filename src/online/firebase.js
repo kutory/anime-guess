@@ -4,6 +4,7 @@ import { initializeApp } from 'firebase/app';
 import {
   get, getDatabase, onDisconnect, onValue, ref, remove, runTransaction, serverTimestamp, set, update,
 } from 'firebase/database';
+import { reservedNicks } from './hostGame.js';
 import { addPlayer, randomCode } from './lobby.js';
 
 const TIMEOUT_MS = 12_000;
@@ -51,8 +52,8 @@ export async function enterRoom({ code, playerId, nick, onRoom, onKicked }) {
   let joining = null;
   let clockDifference = 0; // на сколько часы сервера впереди часов компьютера
 
-  const found = await explainErrors(get(ref(db, `rooms/${code}/createdAt`)));
-  if (!found.exists()) throw new OnlineError('Такой комнаты нет. Проверьте ссылку или создайте новую комнату.');
+  room = (await explainErrors(get(roomRef))).val();
+  if (!room?.createdAt) throw new OnlineError('Такой комнаты нет. Проверьте ссылку или создайте новую комнату.');
 
   // Записывает игрока в комнату. Транзакция не даст двоим занять один ник
   // или последнее место одновременно.
@@ -61,7 +62,7 @@ export async function enterRoom({ code, playerId, nick, onRoom, onKicked }) {
     const { committed } = await runTransaction(
       ref(db, `rooms/${code}/players`),
       (players) => {
-        const result = addPlayer(players, { id: playerId, nick: newNick, joinedAt: serverTimestamp() });
+        const result = addPlayer(players, { id: playerId, nick: newNick, joinedAt: serverTimestamp() }, reservedNicks(room?.game));
         problem = result.problem;
         return result.players; // undefined отменяет запись
       },
@@ -153,8 +154,19 @@ export async function enterRoom({ code, playerId, nick, onRoom, onKicked }) {
     // Игра. Что здесь лежит, описано в hostGame.js.
     serverNow: () => Date.now() + clockDifference,
     startGame: (game) => explainErrors(set(ref(db, `rooms/${code}/game`), game)),
-    writeState: (state) => explainErrors(set(ref(db, `rooms/${code}/game/state`), state)),
-    removeGame: () => explainErrors(remove(ref(db, `rooms/${code}/game`))),
+    // Без ограничения времени: тот, кто вызвал, сам следит, дошла ли запись.
+    writeState: (state) => set(ref(db, `rooms/${code}/game/state`), state),
+    // Становится хостом, если за это время им не стал кто-то другой. Возвращает true или false.
+    claimHost: async (oldKey, host) => {
+      const { committed } = await explainErrors(
+        runTransaction(
+          ref(db, `rooms/${code}/game/host`),
+          (current) => (current === null || current.key === oldKey ? host : undefined),
+          { applyLocally: false },
+        ),
+      );
+      return committed;
+    },
     press: (turn, id) => writeOnce(`${turn}/press`, { id, at: serverTimestamp() }),
     answer: (turn, animeId) => writeOnce(`${turn}/answer`, { animeId, at: serverTimestamp() }),
   };

@@ -12,7 +12,7 @@
 // 'round' и 'reveal', а в final лежит { number, isDecisive, finalistIds, winnerId }.
 // Очки в финале не меняются, пропуски (AFK) не считаются.
 
-import { createRound, advance, pressBuzzer, submitAnswer } from './round.js';
+import { createRound, advance, pressBuzzer, removeFromRound, submitAnswer } from './round.js';
 
 // animeIds - номера всех аниме из базы. random можно подменить в тестах.
 export function createGame({ rules, animeIds, playerIds, totalRounds = rules.defaultRounds, now, random = Math.random }) {
@@ -49,6 +49,12 @@ export function createGame({ rules, animeIds, playerIds, totalRounds = rules.def
     // в начале игры, чтобы в онлайне у всех игроков получился один победитель.
     lotOrder: shuffle(playerIds, random),
     winnerId: null,
+    // Только для игры по сети:
+    away: {}, // кто отключился и когда: { id игрока: время }
+    excusedIds: [], // кто отключался в этом раунде: пропуск (AFK) ему не считается
+    leftIds: [], // кого убрали, потому что он не вернулся
+    isWalkover: false, // победа из-за того, что остальные вышли или выбыли
+    restarts: 0, // сколько раз раунды начинались заново
   };
 }
 
@@ -118,6 +124,74 @@ export function submitGameAnswer(game, playerId, animeId, now) {
   return withRound(current, submitAnswer(current.round, playerId, animeId, now));
 }
 
+// ---------- Обрывы связи (только игра по сети) ----------
+
+// Отмечает, кто сейчас на связи. Убирает тех, кого нет слишком долго, и заканчивает
+// игру, если на связи остался один. Если ничего не изменилось, возвращает ту же игру.
+export function updateConnected(game, connectedIds, now) {
+  if (game.phase === 'finished') return game;
+  const { awayRemoveMs, aloneMs } = game.rules;
+
+  const awayIds = game.playerIds.filter((id) => !connectedIds.includes(id));
+  const changed = awayIds.length !== Object.keys(game.away).length || awayIds.some((id) => !(id in game.away));
+  let current = game;
+  if (changed) {
+    current = {
+      ...game,
+      away: Object.fromEntries(awayIds.map((id) => [id, game.away[id] ?? now])),
+      excusedIds: [...new Set([...game.excusedIds, ...awayIds])],
+    };
+  }
+
+  const awayFor = (id, ms) => id in current.away && now - current.away[id] >= ms;
+  const expired = awayIds.filter((id) => awayFor(id, awayRemoveMs));
+  if (expired.length > 0) current = removePlayers(current, expired, now);
+  if (current.phase === 'finished' || current.final?.winnerId) return current;
+
+  const here = current.playerIds.filter((id) => !(id in current.away));
+  const isAlone = here.length === 1 && current.playerIds.every((id) => id === here[0] || awayFor(id, aloneMs));
+  return isAlone ? finishWalkover(current, here[0]) : current;
+}
+
+function removePlayers(game, ids, now) {
+  const isLeft = (id) => !ids.includes(id);
+  const next = {
+    ...game,
+    playerIds: game.playerIds.filter(isLeft),
+    leftIds: [...game.leftIds, ...ids],
+    away: Object.fromEntries(Object.entries(game.away).filter(([id]) => isLeft(id))),
+  };
+  // Не вернулся никто: победителя выбираем среди них.
+  if (next.playerIds.length === 0) return finishGame(next, breakTie(next, findLeaders(next, game.playerIds)));
+  if (next.playerIds.length === 1) return finishWalkover(next, next.playerIds[0]);
+
+  if (next.final && next.final.winnerId === null) {
+    const finalistIds = next.final.finalistIds.filter(isLeft);
+    if (finalistIds.length === 0) return finishWalkover(next, breakTie(next, findLeaders(next, next.playerIds)));
+    if (finalistIds.length === 1) return finishWalkover(next, finalistIds[0]);
+    next.final = { ...next.final, finalistIds };
+  }
+  return next.phase === 'round' ? withRound(next, removeFromRound(next.round, ids, now)) : next;
+}
+
+// Сдвигает таймеры вперёд: столько времени игра стояла на паузе.
+export function shiftDeadlines(game, ms) {
+  const shift = (deadline) => (deadline === null ? null : deadline + ms);
+  return { ...game, deadline: shift(game.deadline), round: { ...game.round, deadline: shift(game.round.deadline) } };
+}
+
+// Начинает текущий раунд заново. Очки за него ещё не начислены, поэтому счёт не меняется.
+export function restartRound(game, now) {
+  const { rules, animeId } = game.round;
+  const playerIds = game.final ? game.final.finalistIds : game.playerIds;
+  return {
+    ...game,
+    round: createRound({ rules, animeId, playerIds, now }),
+    restarts: game.restarts + 1,
+    excusedIds: Object.keys(game.away),
+  };
+}
+
 // Кладёт в игру новое состояние раунда и, если он закончился, подводит его итоги.
 function withRound(game, round) {
   if (round === game.round) return game;
@@ -144,7 +218,7 @@ function withRound(game, round) {
     return finishGame(next, breakTie(next, findLeaders(next, game.playerIds)));
   }
   const someoneRemoved = next.playerIds.length < game.playerIds.length;
-  return someoneRemoved && next.playerIds.length === 1 ? finishGame(next, next.playerIds[0]) : next;
+  return someoneRemoved && next.playerIds.length === 1 ? finishWalkover(next, next.playerIds[0]) : next;
 }
 
 // Начинает финал с номером number. Если финалы или новые аниме закончились,
@@ -194,6 +268,7 @@ function applyAfk(game) {
   for (const id of game.playerIds) {
     // Раунд закончился без верного ответа, значит все нажимавшие ошиблись.
     if (game.round.blockedIds.includes(id)) continue;
+    if (game.excusedIds.includes(id)) continue; // у него не было связи
     missedRounds[id] += 1;
     if (missedRounds[id] >= removeAt) removedNow.push(id);
     else if (missedRounds[id] > warnAt) scores[id] += game.rules.afkPoints;
@@ -211,6 +286,10 @@ function afkLimits(game) {
   return game.rules.afkByRounds[game.totalRounds];
 }
 
+function finishWalkover(game, winnerId) {
+  return finishGame({ ...game, isWalkover: true }, winnerId);
+}
+
 function finishGame(game, winnerId) {
   return { ...game, phase: 'finished', deadline: null, winnerId };
 }
@@ -221,6 +300,7 @@ function startNextRound(game, now) {
     phase: 'round',
     deadline: null,
     roundNumber: game.roundNumber + 1,
+    excusedIds: Object.keys(game.away),
     round: createRound({
       rules: game.rules,
       animeId: game.animeIds[game.roundNumber],

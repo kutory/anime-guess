@@ -482,6 +482,19 @@ h2 {
   font-weight: 600;
 }
 
+/* Кто играет по сети */
+.players-line {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 20px;
+  margin: 0;
+}
+
+.player-away {
+  color: var(--color-hard);
+}
+
 /* Финал: в быстром одна большая карточка, очков за карточки нет */
 .cards.is-single {
   grid-template: minmax(0, 1fr) / minmax(0, 1fr);

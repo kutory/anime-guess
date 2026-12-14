@@ -62,3 +62,13 @@ test('все готовы: нужны двое, самому хосту жать
   assert.equal(ready({ a: player('Аня', 1), b: player('Боря', 2) }), false);
   assert.equal(ready({ a: player('Аня', 1), b: player('Боря', 2, true) }), true);
 });
+
+test('место и ник отключившегося игрока держат за ним', () => {
+  const reserved = { a: 'Аня', b: 'Боря' };
+  const players = { b: { nick: 'Боря', joinedAt: 1, ready: false } };
+  assert.ok(addPlayer(players, { id: 'x', nick: 'аня', joinedAt: 2 }, reserved).problem);
+  assert.equal(addPlayer(players, { id: 'a', nick: 'Аня', joinedAt: 2 }, reserved).players.a.nick, 'Аня');
+  const full = Object.fromEntries(['a', 'b', 'c', 'd', 'e', 'f'].map((id) => [id, id + id]));
+  assert.ok(addPlayer(players, { id: 'x', nick: 'Новый', joinedAt: 2 }, full).problem);
+  assert.ok(addPlayer(players, { id: 'a', nick: 'Аня', joinedAt: 2 }, full).players);
+});

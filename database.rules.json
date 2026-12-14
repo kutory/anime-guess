@@ -31,19 +31,37 @@
           }
         },
         "game": {
-          ".validate": "newData.hasChildren(['id', 'hostId', 'state'])",
+          ".validate": "newData.hasChildren(['id', 'host', 'state'])",
           "id": {
             ".validate": "newData.isString() && newData.val().matches(/^[A-HJKMNP-Z2-9]{6}$/)"
           },
-          "hostId": {
-            ".validate": "newData.isString() && newData.val().matches(/^[A-HJKMNP-Z2-9]{20}$/)"
+          "host": {
+            ".validate": "newData.hasChildren(['id', 'key'])",
+            "id": {
+              ".validate": "newData.isString() && newData.val().matches(/^[A-HJKMNP-Z2-9]{20}$/)"
+            },
+            "key": {
+              ".validate": "newData.isString() && newData.val().matches(/^[A-HJKMNP-Z2-9]{6}$/)"
+            },
+            "$other": {
+              ".validate": false
+            }
           },
           "state": {
-            ".validate": "newData.isString() && newData.val().length <= 20000"
+            ".validate": "newData.hasChildren(['key', 'json'])",
+            "key": {
+              ".validate": "newData.val() === newData.parent().parent().child('host/key').val()"
+            },
+            "json": {
+              ".validate": "newData.isString() && newData.val().length <= 20000"
+            },
+            "$other": {
+              ".validate": false
+            }
           },
           "turns": {
             "$turn": {
-              ".validate": "$turn.matches(/^[0-9]+-[0-9]+-[0-9]+$/) && newData.hasChildren(['press'])",
+              ".validate": "$turn.matches(/^[0-9]+-[0-9]+-[0-9]+-[0-9]+$/) && newData.hasChildren(['press'])",
               "press": {
                 ".validate": "!data.exists() && newData.hasChildren(['id', 'at'])",
                 "id": {

@@ -73,6 +73,20 @@ export function submitAnswer(round, playerId, animeId, now) {
   return finish(addPoints(current, playerId, points, now), now, 'correct', playerId);
 }
 
+// Убирает игроков, которые выбыли из игры посреди раунда.
+export function removeFromRound(round, ids, now) {
+  if (round.phase === 'finished') return round;
+  // Кто отвечал и выбыл, тот не ответил.
+  const current = ids.includes(round.answeringId) ? applyWrongAnswer(round, now) : round;
+  if (current.phase === 'finished') return current;
+
+  const next = { ...current, playerIds: current.playerIds.filter((id) => !ids.includes(id)) };
+  const left = next.playerIds.filter((id) => !next.blockedIds.includes(id));
+  if (left.length === 0) return finish(next, now, 'allWrong');
+  if (left.length === 1 && next.rules.lastLeftWins) return finish(next, now, 'lastLeft', left[0]);
+  return next;
+}
+
 function applyWrongAnswer(round, at) {
   const playerId = round.answeringId;
   const next = {
