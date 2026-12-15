@@ -5,7 +5,7 @@
 // phase (что сейчас происходит):
 //   'round'      - идёт раунд, подробности лежат в round
 //   'reveal'     - показываем ответ
-//   'scoreboard' - показываем таблицу очков
+//   'scoreboard' - таблица очков перед финалом (только при ничьей)
 //   'finished'   - игра окончена, победитель лежит в winnerId
 //
 // При ничьей после последнего раунда начинается финал. Он идёт в тех же phase
@@ -75,7 +75,7 @@ export function advanceGame(game, now) {
       current = winnerId !== null
         ? finishGame(current, winnerId)
         : catchUp(startFinal(current, finalistIds, number + 1, current.deadline));
-    } else if (current.phase === 'reveal') {
+    } else if (current.phase === 'reveal' && isFinalNext(current)) {
       current = {
         ...current,
         phase: 'scoreboard',
@@ -120,7 +120,7 @@ export function hasAfkWarning(game, playerId) {
   );
 }
 
-// Будет ли после последней таблицы финал.
+// Будет ли после последнего раунда финал.
 export function isFinalNext(game) {
   return (
     !game.final &&

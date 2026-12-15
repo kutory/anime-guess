@@ -4,6 +4,7 @@ import { hasAfkWarning, isFinalNext } from '../game/game.js';
 import { rememberPlayed } from '../game/history.js';
 import { createAnswerBox } from './answerBox.js';
 import { animeTitles, characterName, element, setText } from './helpers.js';
+import { createScorePanel } from './scorePanel.js';
 import { createScoreTable } from './scoreTable.js';
 
 const LEVEL_NAMES = {
@@ -34,9 +35,7 @@ export function createGameScreen(root, { rules, players, playerNames, search, on
   const grid = element('section', 'cards');
   grid.append(...cards.map((card) => card.node));
 
-  // Кто играет и кто отключился. Нужно, только если не все сидят за этим экраном.
-  const playersLine = element('p', 'players-line');
-  let shownPlayers;
+  const scorePanel = createScorePanel(playerNames);
   const noticeLine = element('p', 'warning');
   const afkWarning = element('p', 'warning', 'Вы давно не нажимали пробел. Если так пойдёт дальше, вас уберут из игры.');
 
@@ -52,7 +51,11 @@ export function createGameScreen(root, { rules, players, playerNames, search, on
 
   const answerBox = createAnswerBox({ search, onAnswer });
 
-  root.replaceChildren(header, playersLine, noticeLine, afkWarning, grid, scoreboard, reveal, status, answerBox.node);
+  const main = element('div', 'game-main');
+  main.append(header, noticeLine, afkWarning, grid, scoreboard, reveal, status, answerBox.node);
+  const layout = element('div', 'game');
+  layout.append(main, scorePanel.node);
+  root.replaceChildren(layout);
 
   let preloaded; // аниме, картинки которого уже загружаются
 
@@ -70,12 +73,7 @@ export function createGameScreen(root, { rules, players, playerNames, search, on
     timer.classList.toggle('is-paused', isPaused || round.phase === 'answering');
     setText(timerText, isPaused ? 'Пауза' : timerLabel(round, msLeft));
 
-    const playersKey = `${game.playerIds} ${awayIds}`;
-    if (playersKey !== shownPlayers) {
-      shownPlayers = playersKey;
-      playersLine.hidden = game.playerIds.length <= players.length;
-      playersLine.replaceChildren(...game.playerIds.map((id) => createPlayerTag(playerNames[id], awayIds.includes(id))));
-    }
+    scorePanel.update(game, awayIds);
     setText(noticeLine, notice);
     noticeLine.hidden = !notice;
 
@@ -101,7 +99,7 @@ export function createGameScreen(root, { rules, players, playerNames, search, on
     setText(answerSecond, isReveal ? titles.second ?? '' : '');
 
     scoreboard.hidden = !isScoreboard;
-    const scoresKey = `${game.roundNumber} ${playersKey}`;
+    const scoresKey = `${game.roundNumber} ${game.playerIds} ${awayIds}`;
     if (isScoreboard && shownScores !== scoresKey) {
       shownScores = scoresKey;
       scoreboard.replaceChildren(element('h2', '', 'Очки'), createScoreTable(game, playerNames, awayIds));
@@ -110,12 +108,6 @@ export function createGameScreen(root, { rules, players, playerNames, search, on
     setText(status, isPaused ? 'Игра на паузе' : statusText(game, players, playerNames, now));
     answerBox.setOpen(players.some(({ id }) => id === round.answeringId));
   };
-}
-
-function createPlayerTag(name, isAway) {
-  const tag = element('span', 'player-tag', name);
-  if (isAway) tag.append(element('span', 'player-away', ' отключился'));
-  return tag;
 }
 
 function createCard({ id, points }) {
@@ -217,11 +209,10 @@ export function statusText(game, players, playerNames, now) {
   if (game.phase === 'round') return roundStatus(game, players, playerNames, now);
   if (game.final) return finalResultText(game, playerNames, now);
 
-  const verdict = verdictText(game.round, players, playerNames);
+  const verdict = verdictText(game.round, playerNames);
   if (isFinalNext(game)) return `${verdict}. Очков поровну, сейчас начнётся финал!`;
   if (game.roundNumber === game.totalRounds) return `${verdict}. Это был последний раунд, сейчас узнаем победителя`;
-  const extraMs = game.phase === 'reveal' ? game.rules.scoreboardMs : 0;
-  return `${verdict}. Следующий раунд через ${seconds(game.deadline + extraMs - now)} с`;
+  return `${verdict}. Следующий раунд через ${seconds(game.deadline - now)} с`;
 }
 
 // Что написать, пока идёт раунд.
@@ -249,14 +240,10 @@ function finalResultText({ final, round, finalAnimeIds, deadline }, playerNames,
   return `Никто не угадал. Следующий финал через ${seconds(deadline - now)} с`;
 }
 
-// Чем закончился раунд для этого игрока, а если он не отвечал - кто угадал.
-function verdictText(round, players, playerNames) {
-  const points = players.length === 1 ? round.scores[players[0].id] ?? 0 : 0;
-  if (points > 0) return `Верно! +${points}`;
-  if (points < 0) return `Не угадали: −${-points}`;
-  const { winnerId } = round.result;
-  if (winnerId !== null) return `Верный ответ: ${playerNames[winnerId]}, +${round.scores[winnerId]}`;
-  return 'Никто не угадал';
+// Чем закончился раунд: кто угадал и сколько получил.
+function verdictText({ result, scores }, playerNames) {
+  const { winnerId } = result;
+  return winnerId === null ? 'Никто не угадал' : `${playerNames[winnerId]} +${scores[winnerId]}`;
 }
 
 function seconds(ms) {

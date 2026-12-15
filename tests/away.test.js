@@ -9,7 +9,7 @@ import { statusText } from '../src/ui/gameScreen.js';
 
 const ANIME = Array.from({ length: 30 }, (_, i) => i + 1);
 const { awayRemoveMs, cardMs, revealMs, scoreboardMs } = classicRules;
-const ROUND_MS = cardMs * 4 + revealMs + scoreboardMs;
+const ROUND_MS = cardMs * 4 + revealMs;
 const newGame = (playerIds = ['a', 'b', 'c']) =>
   createGame({ rules: classicRules, animeIds: ANIME, playerIds, totalRounds: 10, now: 0 });
 
@@ -92,9 +92,10 @@ test('втроём отключились двое: каждого ждут св
 test('в финале выбыл один из двух финалистов: побеждает второй, а не зритель', () => {
   let game = newGame();
   game = { ...game, scores: { a: 3, b: 3, c: 0 }, roundNumber: 10, rules: { ...classicRules, afk: { warnAt: 99, removeAt: 99 } } };
-  game = advanceGame(game, ROUND_MS + 1);
+  // Ничья: после ответа ещё показывают таблицу, потом начинается финал.
+  game = advanceGame(game, ROUND_MS + scoreboardMs + 1);
   assert.deepEqual(game.final.finalistIds, ['a', 'b']);
-  const at = ROUND_MS + 100;
+  const at = ROUND_MS + scoreboardMs + 100;
   game = updateConnected(game, ['b', 'c'], at);
   game = updateConnected({ ...game }, ['b', 'c'], at + awayRemoveMs);
   assert.equal(game.phase, 'finished');

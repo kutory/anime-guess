@@ -19,7 +19,7 @@ function answer(game, id, isRight, now) {
 // Начало текущего раунда, пока открыта первая карточка.
 const roundStart = (game) => game.round.deadline - game.round.rules.cardMs;
 
-// Доигрывает до таблицы после последнего раунда. winners[i] угадывает раунд i.
+// Доигрывает до конца последнего раунда (при ничьей это таблица перед финалом). winners[i] угадывает раунд i.
 function playToTable({ playerIds = ['anna', 'boris', 'vera'], winners, wrong = {}, animeIds = ANIME }) {
   let game = createGame({ rules: shortRules, animeIds, playerIds, totalRounds: 5, now: 0 });
   winners.forEach((winner, i) => {
@@ -27,7 +27,7 @@ function playToTable({ playerIds = ['anna', 'boris', 'vera'], winners, wrong = {
     const now = roundStart(game);
     if (wrong[i]) game = answer(game, wrong[i], false, now);
     game = answer(game, winner, true, now);
-    game = advanceGame(game, game.deadline); // показ ответа прошёл, идёт таблица
+    game = advanceGame(game, game.deadline); // показ ответа прошёл
   });
   return game;
 }
@@ -129,7 +129,6 @@ test('трое в финале: ошибившийся не играет и в �
   let game = createGame({ rules: shortRules, animeIds: ANIME, playerIds: ['anna', 'boris', 'vera'], totalRounds: 5, now: 0 });
   for (const winner of ['anna', 'boris', 'vera', null, null]) {
     if (game.phase !== 'round') {
-      game = advanceGame(game, game.deadline); // таблица
       game = advanceGame(game, game.deadline); // новый раунд
     }
     const now = roundStart(game);

@@ -117,12 +117,10 @@ test('состояние от хоста задержалось: карточк�
   assert.deepEqual(updateHostGame(game, undefined, START + cardMs + WAIT_MS), shown);
 });
 
-test('показ ответа, таблица и следующий раунд тоже не ждут хоста', () => {
+test('показ ответа и следующий раунд тоже не ждут хоста', () => {
   const reveal = updateHostGame(newGame(), undefined, START + cardMs * 4 + WAIT_MS);
   assert.equal(reveal.phase, 'reveal');
-  const scoreboard = predictGame(reveal, reveal.deadline);
-  assert.equal(scoreboard.phase, 'scoreboard');
-  const round = predictGame(scoreboard, scoreboard.deadline);
+  const round = predictGame(reveal, reveal.deadline);
   assert.equal(round.phase, 'round');
   assert.equal(round.roundNumber, 2);
   assert.equal(round.round.animeId, nextAnimeId(reveal));

@@ -50,6 +50,83 @@ body {
   padding: 16px;
 }
 
+/* Во время игры: слева сама игра, справа панель очков. */
+#app:has(> .game) {
+  max-width: 1160px;
+}
+
+.game {
+  display: flex;
+  flex: 1;
+  gap: 16px;
+  min-height: 0;
+}
+
+.game-main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+  min-height: 0;
+}
+
+.score-panel {
+  flex: none;
+  align-self: flex-start;
+  width: 160px;
+  max-height: 100%;
+  overflow-y: auto;
+  padding: 8px;
+  border: 3px solid var(--color-paper);
+  background: var(--color-surface);
+}
+
+.score-panel h2 {
+  margin-bottom: 8px;
+  font-size: 0.85rem;
+}
+
+.score-list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.score-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 8px;
+  background: var(--color-ink);
+  font-size: 0.9rem;
+  font-weight: 700;
+  transition: background-color 0.2s, color 0.2s;
+}
+
+.score-row.is-changed {
+  background: var(--color-yellow);
+  color: var(--color-ink);
+}
+
+.score-row.is-out {
+  color: var(--color-gray);
+}
+
+.score-who {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.score-value {
+  font-family: var(--font-title);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
 /* Экраны меню могут быть выше окна: тогда страница прокручивается. */
 #app:has(> .panel:only-child) {
   height: auto;
@@ -648,22 +725,6 @@ h2 {
   color: var(--color-yellow);
 }
 
-/* Кто играет по сети */
-.players-line {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 6px 10px;
-  margin: 0;
-}
-
-.player-tag {
-  padding: 2px 10px;
-  border: 2px solid var(--color-paper);
-  background: var(--color-ink);
-  font-weight: 700;
-}
-
 .player-away {
   color: var(--color-red);
 }
@@ -682,6 +743,38 @@ h2 {
   #app {
     gap: 10px;
     padding: 10px;
+  }
+
+  /* На узком экране панель очков сверху, строки в ряд. */
+  .game {
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .game-main {
+    gap: 10px;
+  }
+
+  .score-panel {
+    order: -1;
+    align-self: stretch;
+    width: auto;
+    padding: 4px;
+  }
+
+  .score-panel h2 {
+    display: none;
+  }
+
+  .score-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+
+  .score-row {
+    padding: 2px 8px;
+    font-size: 0.8rem;
   }
 
   .top-labels {

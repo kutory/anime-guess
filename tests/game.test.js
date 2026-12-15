@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createGame, advanceGame, pressGameBuzzer, submitGameAnswer } from '../src/game/game.js';
 import { classicRules } from '../src/game/modes/classic.js';
+import { standings } from '../src/game/standings.js';
 
 const START = 1_000_000;
 const at = (seconds) => START + seconds * 1000;
@@ -29,7 +30,7 @@ function playAll(game, winners) {
   let now = START;
   for (const winner of winners) {
     current = answer(current, winner, current.round.animeId, now);
-    now += 10_000; // 5 секунд ответ и 5 секунд таблица
+    now += 5_000; // 5 секунд ответ
     current = advanceGame(current, now);
   }
   return current;
@@ -64,22 +65,20 @@ test('порядок аниме случайный', () => {
   assert.notDeepEqual(first, second);
 });
 
-test('после раунда 5 секунд ответ, потом таблица, потом новый раунд с другим аниме', () => {
+test('после раунда 5 секунд ответ, потом сразу новый раунд с другим аниме', () => {
   let game = newGame();
   const firstAnime = game.round.animeId;
   game = answer(game, 'anna', firstAnime, at(2));
   assert.equal(game.phase, 'reveal');
   assert.equal(advanceGame(game, at(6.999)).phase, 'reveal');
-  assert.equal(advanceGame(game, at(7)).phase, 'scoreboard');
-  assert.equal(advanceGame(game, at(11.999)).phase, 'scoreboard');
 
-  game = advanceGame(game, at(12));
+  game = advanceGame(game, at(7));
   assert.equal(game.phase, 'round');
   assert.equal(game.roundNumber, 2);
   assert.equal(game.round.animeId, game.animeIds[1]);
   assert.notEqual(game.round.animeId, firstAnime);
   assert.equal(game.round.openCards, 1);
-  assert.equal(game.round.deadline, at(22));
+  assert.equal(game.round.deadline, at(17));
 });
 
 test('очки складываются между раундами, сумма может быть меньше нуля', () => {
@@ -87,9 +86,9 @@ test('очки складываются между раундами, сумма 
   game = answer(game, 'anna', game.round.animeId, at(2));
   assert.deepEqual(game.scores, { anna: 4, boris: -1 });
 
-  game = advanceGame(game, at(12)); // второй раунд
-  game = answer(game, 'boris', WRONG, at(13));
-  game = answer(game, 'anna', game.round.animeId, at(28)); // открыты две карточки
+  game = advanceGame(game, at(7)); // второй раунд
+  game = answer(game, 'boris', WRONG, at(8));
+  game = answer(game, 'anna', game.round.animeId, at(23)); // открыты две карточки
   assert.deepEqual(game.scores, { anna: 7, boris: -2 });
 });
 
@@ -100,12 +99,11 @@ test('кто ошибся в прошлом раунде, в новом снов
   assert.equal(game.round.answeringId, 'boris');
 });
 
-test('пока показывают ответ и таблицу, пробел и ответы не работают', () => {
+test('пока показывают ответ, пробел и ответы не работают', () => {
   const game = answer(newGame(), 'anna', WRONG, at(1));
   const reveal = answer(game, 'boris', game.round.animeId, at(2));
   assert.equal(pressGameBuzzer(reveal, 'anna', at(3)), reveal);
-  const scoreboard = advanceGame(reveal, at(7));
-  assert.equal(answer(scoreboard, 'anna', game.round.animeId, at(8)), scoreboard);
+  assert.equal(answer(reveal, 'anna', game.round.animeId, at(3)), reveal);
 });
 
 test('после последнего раунда игра заканчивается, побеждает лучший', () => {
@@ -125,10 +123,30 @@ test('один игрок тоже может играть (для провер�
 });
 
 test('долгий пропуск времени обрабатывается по порядку', () => {
-  // Раунд без ответов длится 40 секунд, ответ и таблица ещё 10.
-  const game = advanceGame(newGame(), at(50 + 11));
+  // Раунд без ответов длится 40 секунд, ответ ещё 5.
+  const game = advanceGame(newGame(), at(45 + 11));
   assert.equal(game.roundNumber, 2);
   assert.equal(game.round.openCards, 2);
+});
+
+test('при ничьей перед финалом 5 секунд показывают таблицу очков', () => {
+  const winners = ['anna', 'boris', 'anna', 'boris', 'anna', 'boris', 'anna', 'boris', 'anna'];
+  let game = playAll(newGame(), winners);
+  game = answer(game, 'boris', game.round.animeId, at(45));
+  assert.equal(advanceGame(game, at(50)).phase, 'scoreboard');
+  assert.equal(advanceGame(game, at(54.999)).phase, 'scoreboard');
+  const final = advanceGame(game, at(55));
+  assert.equal(final.phase, 'round');
+  assert.equal(final.final.number, 1);
+});
+
+test('панель очков: лидер сверху, штраф виден сразу, выбывшие внизу', () => {
+  const game = answer(newGame(), 'anna', WRONG, at(1));
+  assert.deepEqual(game.scores, { anna: 0, boris: 0 }); // раунд ещё идёт
+  assert.deepEqual(standings(game).map(({ id, score }) => [id, score]), [['boris', 0], ['anna', -1]]);
+  const reveal = answer(game, 'boris', game.round.animeId, at(2));
+  assert.deepEqual(standings(reveal).map(({ id, score }) => [id, score]), [['boris', 4], ['anna', -1]]);
+  assert.deepEqual(standings({ ...reveal, removedIds: ['boris'] }).map(({ id }) => id), ['anna', 'boris']);
 });
 
 test('старое состояние не меняется и переживает превращение в текст', () => {
