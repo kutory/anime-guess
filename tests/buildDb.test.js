@@ -129,7 +129,8 @@ test('собранная база подходит для игры', () => {
   assert.ok(anime.length >= 34); // 30 раундов и 4 финала
   assert.equal(new Set(anime.map(({ id }) => id)).size, anime.length);
   const search = createSearch(anime);
-  for (const { id, titles, characters } of anime) {
+  for (const { id, year, titles, characters } of anime) {
+    assert.ok(year === null || Number.isInteger(year), titles.romaji);
     assert.ok(titles.romaji);
     assert.deepEqual(Object.keys(characters), ['hard', 'medium', 'easy', 'superEasy']);
     const images = Object.values(characters).map(({ image }) => image);

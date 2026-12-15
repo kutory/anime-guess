@@ -3,6 +3,7 @@
 import { createGameSession } from './online/gameSession.js';
 import { canPress, predictGame, turnKey } from './online/hostGame.js';
 import { nextAnimeId } from './game/game.js';
+import { animePool, chosenFilter } from './game/filters.js';
 import { loadPlayed } from './game/history.js';
 import { createSearch } from './game/search.js';
 import { listenToBuzzer } from './ui/buzzer.js';
@@ -167,8 +168,11 @@ export function createOnlineGame(root, { rules, animeList, playerId, connection,
   }
 
   return {
-    start: ({ players, totalRounds, topAnime }) =>
-      session.start({ players, totalRounds, topAnime, rules, animeIds: animeList.map(({ id }) => id), recentIds: loadPlayed() }),
+    start: (lobby) => {
+      const { players, totalRounds } = lobby;
+      const animeIds = animePool(animeList, chosenFilter(rules, lobby));
+      return session.start({ players, totalRounds, rules, animeIds, recentIds: loadPlayed() });
+    },
     update,
     isOpen: () => view !== null,
     // Игрок вышел из комнаты.

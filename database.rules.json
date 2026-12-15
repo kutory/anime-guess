@@ -13,6 +13,12 @@
         "totalRounds": {
           ".validate": "newData.val() === 10 || newData.val() === 20 || newData.val() === 30"
         },
+        "difficulty": {
+          ".validate": "newData.val() === 'easy' || newData.val() === 'medium' || newData.val() === 'hard' || newData.val() === 'expert' || newData.val() === 'custom'"
+        },
+        "yearFrom": {
+          ".validate": "newData.val() === 2010 || newData.val() === 2005 || newData.val() === 2000 || newData.val() === 0"
+        },
         "topAnime": {
           ".validate": "newData.val() === 150 || newData.val() === 300 || newData.val() === 500 || newData.val() === 1000"
         },

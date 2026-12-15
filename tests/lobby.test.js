@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { classicRules } from '../src/game/modes/classic.js';
 import { addPlayer, cleanNick, nickProblem, parseRoomCode, randomCode, readLobby } from '../src/online/lobby.js';
 
 const player = (nick, joinedAt, ready = false) => ({ nick, joinedAt, ready });
@@ -43,7 +44,7 @@ test('в комнате не больше 6 игроков', () => {
   assert.ok(addPlayer(players, { id: 'p6', nick: 'Новый ник', joinedAt: 8 }).players); // свой может сменить ник
 });
 
-const RULES = { roundOptions: [10, 20, 30], defaultRounds: 20, topOptions: [150, 300, 500, 1000], defaultTop: 150 };
+const RULES = classicRules;
 
 test('хост - кто раньше зашёл; если он ушёл, хостом становится следующий', () => {
   const players = { c: player('Вера', 30), a: player('Аня', 10), b: player('Боря', 20) };
@@ -59,10 +60,13 @@ test('хост - кто раньше зашёл; если он ушёл, хос�
   assert.equal(readLobby(null, RULES).hostId, null);
 });
 
-test('популярность: выбор хоста, а без него или с чужим числом топ-150', () => {
-  assert.equal(readLobby({ topAnime: 500 }, RULES).topAnime, 500);
-  assert.equal(readLobby({}, RULES).topAnime, 150);
-  assert.equal(readLobby({ topAnime: 7 }, RULES).topAnime, 150);
+test('сложность и фильтры: выбор хоста, а без него или с чужим значением - средняя', () => {
+  const chosen = readLobby({ difficulty: 'custom', topAnime: 500, yearFrom: 0 }, RULES);
+  assert.deepEqual([chosen.difficulty, chosen.topAnime, chosen.yearFrom], ['custom', 500, 0]);
+  for (const room of [{}, { difficulty: 'x', topAnime: 7, yearFrom: 1990 }]) {
+    const lobby = readLobby(room, RULES);
+    assert.deepEqual([lobby.difficulty, lobby.topAnime, lobby.yearFrom], ['medium', 150, 0]);
+  }
 });
 
 test('все готовы: нужны двое, самому хосту жать «Готов» не нужно', () => {

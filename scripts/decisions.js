@@ -114,7 +114,7 @@ export function toGameEntry(entry, decisions) {
     const { name } = entry.characters.find(({ id }) => id === cards[level]);
     return [level, { name, image: resolveImages(entry, cards[level], decisions).current }];
   });
-  return { id: entry.id, titles: entry.titles, aliases: entry.aliases, characters: Object.fromEntries(characters) };
+  return { id: entry.id, year: entry.year ?? null, titles: entry.titles, aliases: entry.aliases, characters: Object.fromEntries(characters) };
 }
 
 // Кого сохранить для страницы проверки: четверо на карточках, прежние решения

@@ -139,8 +139,8 @@ export function startOnlineFlow(root, { rules, animeList, onSolo }) {
         onStart: startGame,
         onReady: (ready) => run(room.setReady(ready)),
         onTotalRounds: (totalRounds) => run(room.setTotalRounds(totalRounds)),
-        onTopAnime: (topAnime) => run(room.setTopAnime(topAnime)),
-        animeCount: animeList.length,
+        onFilter: (changes) => run(room.setFilter(changes)),
+        animeList,
         onRename: showRename,
         onLeave: () => {
           render = null;

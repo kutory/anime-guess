@@ -401,6 +401,18 @@ h2 {
   border: 0;
 }
 
+.filters {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+}
+
+.filter-summary {
+  font-size: 0.85rem;
+}
+
 .round-choice legend {
   margin-bottom: 12px;
   padding: 0;
@@ -424,12 +436,16 @@ h2 {
   cursor: pointer;
 }
 
+.round-choice.is-wide {
+  gap: 12px 10px;
+}
+
 .round-choice.is-wide span {
   width: auto;
-  min-width: 80px;
-  height: 48px;
+  min-width: 72px;
+  height: 44px;
   padding: 0 10px;
-  font-size: 1rem;
+  font-size: 0.95rem;
 }
 
 .round-option input:checked + span {

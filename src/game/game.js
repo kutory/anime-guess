@@ -15,13 +15,13 @@
 import { freshFirst } from './history.js';
 import { createRound, advance, pressBuzzer, removeFromRound, submitAnswer } from './round.js';
 
-// animeIds - номера всех аниме из базы, от самого популярного. topAnime - из скольких
-// первых брать аниме (фильтр «Популярность»). random можно подменить в тестах.
-export function createGame({ rules, animeIds, playerIds, totalRounds = rules.defaultRounds, now, random = Math.random, recentIds = [], topAnime = Infinity }) {
+// animeIds - номера аниме, из которых брать раунды (уже после фильтров).
+// random можно подменить в тестах.
+export function createGame({ rules, animeIds, playerIds, totalRounds = rules.defaultRounds, now, random = Math.random, recentIds = [] }) {
   if (!rules.roundOptions.includes(totalRounds)) {
     throw new Error(`Недопустимое число раундов: ${totalRounds}`);
   }
-  const uniqueIds = [...new Set(animeIds)].slice(0, topAnime);
+  const uniqueIds = [...new Set(animeIds)];
   if (uniqueIds.length < totalRounds) {
     throw new Error(`Не хватает аниме: нужно ${totalRounds}, в базе ${uniqueIds.length}`);
   }

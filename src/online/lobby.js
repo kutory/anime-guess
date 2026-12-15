@@ -1,5 +1,5 @@
 // Правила ника и лобби. Здесь нет ни экрана, ни Firebase, поэтому всё проверяется тестами.
-// Комната: { createdAt, totalRounds, topAnime, players: { [id]: { nick, joinedAt, ready } }, game }.
+// Комната: { createdAt, totalRounds, difficulty, topAnime, yearFrom, players: { [id]: { nick, joinedAt, ready } }, game }.
 // Что лежит в game, описано в hostGame.js.
 
 export const NICK_MIN = 2;
@@ -59,7 +59,9 @@ export function addPlayer(players, { id, nick, joinedAt }, reserved = {}) {
 
 // Готовит комнату к показу. Хост нигде не записан: это тот, кто в комнате дольше
 // всех. Поэтому, когда он уходит, хостом сразу становится следующий.
-export function readLobby(room, { roundOptions, defaultRounds, topOptions, defaultTop }) {
+export function readLobby(room, rules) {
+  const { roundOptions, defaultRounds, difficulties, topOptions, yearOptions } = rules;
+  const oneOf = (options, value, fallback) => (options.includes(value) ? value : fallback);
   const players = Object.entries(room?.players ?? {})
     .filter(([, { nick }]) => nick)
     .map(([id, { nick, joinedAt, ready }]) => ({ id, nick, joinedAt, ready: Boolean(ready) }))
@@ -69,9 +71,11 @@ export function readLobby(room, { roundOptions, defaultRounds, topOptions, defau
     players: players.map(({ id, nick, ready }) => ({ id, nick, ready, isHost: id === hostId })),
     hostId,
     // В старой комнате может быть записано число, которое больше нельзя выбрать.
-    totalRounds: roundOptions.includes(room?.totalRounds) ? room.totalRounds : defaultRounds,
-    // Пока хост не выбрал фильтр, в комнате его нет.
-    topAnime: topOptions.includes(room?.topAnime) ? room.topAnime : defaultTop,
+    totalRounds: oneOf(roundOptions, room?.totalRounds, defaultRounds),
+    // Пока хост ничего не выбрал, этих полей в комнате нет.
+    difficulty: oneOf(difficulties.map(({ id }) => id), room?.difficulty, rules.defaultDifficulty),
+    topAnime: oneOf(topOptions, room?.topAnime, rules.defaultTop),
+    yearFrom: oneOf(yearOptions, room?.yearFrom, rules.defaultYearFrom),
     // Хосту жать «Готов» не нужно: он сам запускает игру.
     allReady: players.length >= MIN_PLAYERS && players.slice(1).every(({ ready }) => ready),
   };

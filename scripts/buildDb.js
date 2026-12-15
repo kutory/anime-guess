@@ -20,6 +20,7 @@ import {
   findRussianNameBySynonym, findSameCharacter, findSimilarRussianName, isGuest, isUsable, pickCharacters,
 } from './rules.js';
 import { createClient } from './sources.js';
+import { loadYears } from './years.js';
 
 const PROGRESS = new URL('../.cache/progress.json', import.meta.url);
 const BASE_SIZE = 1000; // столько аниме держим в игре
@@ -58,7 +59,10 @@ for (let page = 1; result.length < count; page += 1) {
   if (isLastPage) break;
 }
 const { anime: oldBase } = JSON.parse(await readFile(OUTPUT, 'utf8'));
-const base = mergeBase(oldBase, result.map((entry) => toGameEntry(entry, decisions)), decisions.removedAnime, BASE_SIZE);
+const years = await loadYears(request, [...new Set([...result, ...oldBase].map(({ id }) => id))]);
+for (const entry of result) entry.year = years.get(entry.id) ?? null;
+const base = mergeBase(oldBase, result.map((entry) => toGameEntry(entry, decisions)), decisions.removedAnime, BASE_SIZE)
+  .map(({ id, year, ...anime }) => ({ id, year: years.get(id) ?? year ?? null, ...anime }));
 await saveBase(base);
 await saveCandidates(keepRemoved(await loadCandidates().catch(() => []), result, decisions));
 await clearProgress(PROGRESS);

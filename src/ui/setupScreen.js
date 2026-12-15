@@ -1,48 +1,61 @@
-// Экран перед одиночной игрой: выбор числа раундов и популярности аниме.
-// animeCount - сколько аниме в базе. onStart(число раундов, популярность) вызывается по кнопке.
+// Экран перед одиночной игрой: число раундов, сложность и фильтры.
+// animeList - база аниме. onStart(число раундов, номера подходящих аниме) вызывается по кнопке.
 // extraButtons - дополнительные маленькие кнопки: [{ text, onClick }].
+import { animePool, chosenFilter, poolProblem } from '../game/filters.js';
+import { createFilterChoice } from './filterChoice.js';
 import { element, smallButton } from './helpers.js';
-import { createRoundChoice, createTopChoice } from './roundChoice.js';
+import { createRoundChoice } from './roundChoice.js';
 
-export function showSetupScreen(root, { rules, animeCount, onStart, extraButtons }) {
-  const available = rules.roundOptions.filter((count) => count <= animeCount);
-  let selected = available.includes(rules.defaultRounds) ? rules.defaultRounds : available.at(-1);
+export function showSetupScreen(root, { rules, animeList, onStart, extraButtons }) {
+  let totalRounds = rules.defaultRounds;
+  const settings = {
+    difficulty: rules.defaultDifficulty,
+    topAnime: rules.defaultTop,
+    yearFrom: rules.defaultYearFrom,
+  };
+  const pool = () => animePool(animeList, chosenFilter(rules, settings));
 
   const form = element('form', 'panel');
-  const choice = createRoundChoice({
+  const rounds = createRoundChoice({
     options: rules.roundOptions,
-    isAvailable: (count) => available.includes(count),
     onChange: (count) => {
-      selected = count;
+      totalRounds = count;
+      update();
     },
   });
-  choice.select(selected);
-
-  let top = rules.defaultTop;
-  const topChoice = createTopChoice({
-    options: rules.topOptions,
-    animeCount,
-    onChange: (value) => {
-      top = value;
+  rounds.select(totalRounds);
+  const filters = createFilterChoice({
+    rules,
+    animeCount: animeList.length,
+    onChange: (changes) => {
+      Object.assign(settings, changes);
+      update();
     },
   });
-  topChoice.select(top);
-
+  const warning = element('p', 'warning');
   const start = element('button', 'main-button', 'Начать игру');
-  start.disabled = available.length === 0;
+
+  function update() {
+    filters.select(settings);
+    const problem = poolProblem(rules, pool().length, totalRounds);
+    warning.textContent = problem ?? '';
+    warning.hidden = !problem;
+    start.disabled = Boolean(problem);
+  }
+  update();
+
   form.append(
     element('h1', '', 'Игра на одном компьютере'),
     element('p', 'muted', 'Карточки открываются от сложной к лёгкой. Узнали аниме — жмите ПРОБЕЛ.'),
-    choice.node,
-    topChoice.node,
+    rounds.node,
+    filters.node,
+    warning,
+    start,
+    ...extraButtons.map(({ text, onClick }) => smallButton(text, onClick)),
   );
-  if (available.length < rules.roundOptions.length) {
-    form.append(element('p', 'muted', `Часть вариантов недоступна: в базе пока только ${animeCount} аниме.`));
-  }
-  form.append(start, ...extraButtons.map(({ text, onClick }) => smallButton(text, onClick)));
   form.addEventListener('submit', (event) => {
     event.preventDefault();
-    onStart(selected, top);
+    onStart(totalRounds, pool());
   });
 
   root.replaceChildren(form);
