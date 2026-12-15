@@ -167,8 +167,8 @@ export function createOnlineGame(root, { rules, animeList, playerId, connection,
   }
 
   return {
-    start: ({ players, totalRounds }) =>
-      session.start({ players, totalRounds, rules, animeIds: animeList.map(({ id }) => id), recentIds: loadPlayed() }),
+    start: ({ players, totalRounds, topAnime }) =>
+      session.start({ players, totalRounds, topAnime, rules, animeIds: animeList.map(({ id }) => id), recentIds: loadPlayed() }),
     update,
     isOpen: () => view !== null,
     // Игрок вышел из комнаты.

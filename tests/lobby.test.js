@@ -43,7 +43,7 @@ test('в комнате не больше 6 игроков', () => {
   assert.ok(addPlayer(players, { id: 'p6', nick: 'Новый ник', joinedAt: 8 }).players); // свой может сменить ник
 });
 
-const RULES = { roundOptions: [10, 20, 30], defaultRounds: 20 };
+const RULES = { roundOptions: [10, 20, 30], defaultRounds: 20, topOptions: [150, 300, 500, 1000], defaultTop: 150 };
 
 test('хост - кто раньше зашёл; если он ушёл, хостом становится следующий', () => {
   const players = { c: player('Вера', 30), a: player('Аня', 10), b: player('Боря', 20) };
@@ -57,6 +57,12 @@ test('хост - кто раньше зашёл; если он ушёл, хос�
   assert.equal(readLobby({ players: left }, RULES).totalRounds, 20);
   assert.equal(readLobby({ totalRounds: 5, players }, RULES).totalRounds, 20); // старая комната
   assert.equal(readLobby(null, RULES).hostId, null);
+});
+
+test('популярность: выбор хоста, а без него или с чужим числом топ-150', () => {
+  assert.equal(readLobby({ topAnime: 500 }, RULES).topAnime, 500);
+  assert.equal(readLobby({}, RULES).topAnime, 150);
+  assert.equal(readLobby({ topAnime: 7 }, RULES).topAnime, 150);
 });
 
 test('все готовы: нужны двое, самому хосту жать «Готов» не нужно', () => {

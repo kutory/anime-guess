@@ -161,6 +161,8 @@ async function buildEntry({ anilistId, malId, name, franchise }) {
   const cards = resolveCards(entry, decisions);
   if (!cards || !Object.values(cards).every((id) => known.has(id))) return { problem: 'не хватает персонажей с картинками' };
   await checkChosenImages(entry);
+  const shown = Object.values(resolveCards(entry, decisions)).map((id) => resolveImages(entry, id, decisions).current);
+  if (new Set(shown).size < shown.length) return { problem: 'одна картинка на двух карточках' };
   return entry;
 }
 

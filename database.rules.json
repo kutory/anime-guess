@@ -13,6 +13,9 @@
         "totalRounds": {
           ".validate": "newData.val() === 10 || newData.val() === 20 || newData.val() === 30"
         },
+        "topAnime": {
+          ".validate": "newData.val() === 150 || newData.val() === 300 || newData.val() === 500 || newData.val() === 1000"
+        },
         "players": {
           "$player": {
             ".validate": "$player.matches(/^[A-HJKMNP-Z2-9]{20}$/) && newData.hasChildren(['nick', 'joinedAt', 'ready'])",

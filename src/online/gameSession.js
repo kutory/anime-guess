@@ -33,10 +33,10 @@ export function createGameSession({ playerId, connection, leftAt = null, onError
     return [...new Set([playerId, ...Object.keys(room.players ?? {})])];
   }
 
-  async function start({ players, totalRounds, rules, animeIds, recentIds }) {
+  async function start({ players, totalRounds, rules, animeIds, recentIds, topAnime }) {
     const playerNames = Object.fromEntries(players.map(({ id, nick }) => [id, nick]));
     const playerIds = players.map(({ id }) => id);
-    const game = createGame({ rules, animeIds, recentIds, playerIds, totalRounds, now: connection.serverNow() });
+    const game = createGame({ rules, animeIds, recentIds, topAnime, playerIds, totalRounds, now: connection.serverNow() });
     const current = { id: randomCode(), key: randomCode(), game, playerNames };
     hosting = current;
     lostAt = null;

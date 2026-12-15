@@ -148,6 +148,7 @@ export async function enterRoom({ code, playerId, nick, onRoom, onKicked }) {
         runTransaction(playerRef, (player) => (player ? { ...player, ready } : player), { applyLocally: false }),
       ),
     setTotalRounds: (totalRounds) => explainErrors(update(roomRef, { totalRounds })),
+    setTopAnime: (topAnime) => explainErrors(update(roomRef, { topAnime })),
     rename: (newNick) => explainErrors(writePlayer(newNick)),
     leave,
 

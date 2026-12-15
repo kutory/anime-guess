@@ -1,10 +1,10 @@
-// Экран лобби: ссылка, список игроков, «Готов», а для хоста выбор раундов и «Начать».
+// Экран лобби: ссылка, список игроков, «Готов», а для хоста выбор раундов и популярности и «Начать».
 // Возвращает render({ lobby, isConnected, isStarting, problem }) - вызывать при каждом изменении.
 import { MAX_PLAYERS, MIN_PLAYERS } from '../online/lobby.js';
 import { element, setText, smallButton } from './helpers.js';
-import { createRoundChoice } from './roundChoice.js';
+import { createRoundChoice, createTopChoice, topText } from './roundChoice.js';
 
-export function createLobbyScreen(root, { rules, link, playerId, onStart, onReady, onTotalRounds, onRename, onLeave }) {
+export function createLobbyScreen(root, { rules, link, playerId, onStart, onReady, onTotalRounds, onTopAnime, animeCount, onRename, onLeave }) {
   const panel = element('section', 'panel');
 
   const linkRow = element('div', 'link-row');
@@ -27,6 +27,7 @@ export function createLobbyScreen(root, { rules, link, playerId, onStart, onRead
   const count = element('h2', '');
   const list = element('ul', 'player-list');
   const choice = createRoundChoice({ options: rules.roundOptions, onChange: onTotalRounds });
+  const topChoice = createTopChoice({ options: rules.topOptions, animeCount, onChange: onTopAnime });
   const rounds = element('p', '');
   const ready = element('button', 'main-button');
   ready.type = 'button';
@@ -44,7 +45,7 @@ export function createLobbyScreen(root, { rules, link, playerId, onStart, onRead
   panel.append(
     element('h1', '', 'Комната'),
     element('p', 'muted', 'Отправьте эту ссылку друзьям:'),
-    linkRow, count, list, choice.node, rounds, ready, start, status, message, buttons,
+    linkRow, count, list, choice.node, topChoice.node, rounds, ready, start, status, message, buttons,
   );
   root.replaceChildren(panel);
 
@@ -58,8 +59,11 @@ export function createLobbyScreen(root, { rules, link, playerId, onStart, onRead
 
     choice.node.hidden = !isHost;
     choice.select(lobby.totalRounds);
+    topChoice.node.hidden = !isHost;
+    topChoice.select(lobby.topAnime);
     rounds.hidden = isHost;
-    setText(rounds, `Раундов: ${lobby.totalRounds}. Число раундов выбирает хост.`);
+    const top = topText(lobby.topAnime, rules.topOptions, animeCount);
+    setText(rounds, `Раундов: ${lobby.totalRounds}, аниме: ${top}. Это выбирает хост.`);
 
     ready.hidden = isHost;
     ready.disabled = !me || !isConnected;

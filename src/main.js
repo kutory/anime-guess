@@ -41,9 +41,9 @@ function showSetup(animeList) {
   showSetupScreen(root, {
     rules: classicRules,
     animeCount: animeList.length,
-    onStart: (totalRounds) => {
+    onStart: (totalRounds, topAnime) => {
       const playerIds = SOLO_PLAYERS.map(({ id }) => id);
-      playGame(animeList, SOLO_PLAYERS, createGame({ rules: classicRules, animeIds, playerIds, totalRounds, now: Date.now(), recentIds: loadPlayed() }));
+      playGame(animeList, SOLO_PLAYERS, createGame({ rules: classicRules, animeIds, playerIds, totalRounds, topAnime, now: Date.now(), recentIds: loadPlayed() }));
     },
     extraButtons: [
       { text: 'На главную', onClick: () => showStart(animeList) },
