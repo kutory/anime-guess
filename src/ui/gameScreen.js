@@ -3,7 +3,8 @@
 import { isFinalNext } from '../game/game.js';
 import { rememberPlayed } from '../game/history.js';
 import { createAnswerBox } from './answerBox.js';
-import { animeTitles, characterName, element, setText } from './helpers.js';
+import { recentAnswers } from './answerFlash.js';
+import { animeTitles, characterName, element, formatScore, setText } from './helpers.js';
 import { createScorePanel } from './scorePanel.js';
 import { createScoreTable } from './scoreTable.js';
 
@@ -37,6 +38,8 @@ export function createGameScreen(root, { rules, players, playerNames, search, on
 
   const scorePanel = createScorePanel(playerNames);
   const noticeLine = element('p', 'warning');
+  // Плашка над карточками: кто отвечает, а потом верно или нет и сколько очков.
+  const banner = element('p', 'answer-banner');
 
   const scoreboard = element('section', 'panel');
   let shownScores = null; // какая таблица нарисована
@@ -51,7 +54,7 @@ export function createGameScreen(root, { rules, players, playerNames, search, on
   const answerBox = createAnswerBox({ search, onAnswer });
 
   const main = element('div', 'game-main');
-  main.append(header, noticeLine, grid, scoreboard, reveal, status, answerBox.node);
+  main.append(header, noticeLine, banner, grid, scoreboard, reveal, status, answerBox.node);
   const layout = element('div', 'game');
   layout.append(main, scorePanel.node);
   root.replaceChildren(layout);
@@ -72,9 +75,15 @@ export function createGameScreen(root, { rules, players, playerNames, search, on
     timer.classList.toggle('is-paused', isPaused || round.phase === 'answering');
     setText(timerText, isPaused ? 'Пауза' : timerLabel(round, msLeft));
 
-    scorePanel.update(game, awayIds);
+    scorePanel.update(game, awayIds, now);
     setText(noticeLine, notice);
     noticeLine.hidden = !notice;
+
+    // Пока отвечают, карточки чуть темнеют, чтобы плашка была заметнее.
+    grid.classList.toggle('is-dimmed', round.phase === 'answering');
+    const content = answerBanner(game, players, playerNames, now);
+    setText(banner, content.text);
+    banner.dataset.state = content.state;
 
     const isReveal = game.phase === 'reveal';
     const isScoreboard = game.phase === 'scoreboard';
@@ -106,6 +115,21 @@ export function createGameScreen(root, { rules, players, playerNames, search, on
     setText(status, isPaused ? 'Игра на паузе' : statusText(game, players, playerNames, now));
     answerBox.setOpen(players.some(({ id }) => id === round.answeringId));
   };
+}
+
+// Текст и вид плашки над карточками. state: 'answering' - отвечают, 'gain' или 'loss' -
+// только что ответили верно или нет, '' - плашки не видно (место остаётся).
+function answerBanner({ round }, players, playerNames, now) {
+  const isMe = (id) => players.length === 1 && players[0].id === id;
+  if (round.phase === 'answering') {
+    const id = round.answeringId;
+    return { state: 'answering', text: isMe(id) ? 'Вы отвечаете!' : `Отвечает: ${playerNames[id]}` };
+  }
+  const [latest] = recentAnswers(round, now);
+  if (!latest) return { state: 'empty', text: '' };
+  const who = isMe(latest.id) ? 'Вы' : playerNames[latest.id];
+  const points = latest.points > 0 ? `+${latest.points}` : formatScore(latest.points);
+  return { state: latest.points > 0 ? 'gain' : 'loss', text: `${who}: ${points}` };
 }
 
 function createCard({ id, points }) {

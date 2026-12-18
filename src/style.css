@@ -16,6 +16,7 @@
   --color-ray: #26232b;
   --color-ray-gap: #17151a;
   --color-warning: #ffb02e;
+  --color-good: #2ecc40;
 
   /* Цвет уровня: заголовок карточки и тень */
   --color-hard: #ff3b30;
@@ -114,6 +115,62 @@ body {
 
 .score-row.is-out {
   color: var(--color-gray);
+}
+
+/* Отвечающий: жёлтая рамка со свечением и микрофон */
+.score-row.is-answering {
+  box-shadow: 0 0 0 3px var(--color-yellow), 0 0 14px var(--color-yellow);
+  color: var(--color-yellow);
+}
+
+.score-mic {
+  display: none;
+  flex: none;
+  line-height: 0;
+}
+
+.score-row.is-answering .score-mic {
+  display: inline-block;
+}
+
+/* Выбыл до конца раунда (ошибся): серый и с крестиком */
+.score-row.is-blocked {
+  color: var(--color-gray);
+}
+
+.score-cross {
+  display: none;
+  flex: none;
+  color: var(--color-red);
+}
+
+.score-row.is-blocked .score-cross {
+  display: inline-block;
+}
+
+/* Верный ответ и ошибка держатся 2 секунды. Идут после остальных правил, чтобы перекрыть их. */
+.score-row.is-gain {
+  background: var(--color-good);
+  color: var(--color-ink);
+  box-shadow: none;
+}
+
+.score-row.is-loss {
+  background: var(--color-red);
+  color: var(--color-paper);
+  box-shadow: none;
+}
+
+.score-delta {
+  display: none;
+  font-family: var(--font-title);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+.score-row.is-gain .score-delta,
+.score-row.is-loss .score-delta {
+  display: inline;
 }
 
 .score-who {
@@ -736,6 +793,51 @@ h2 {
 
 .cards.is-final .card-points {
   display: none;
+}
+
+/* Плашка над карточками: кто отвечает, потом верно (+N) или нет (-1) */
+.answer-banner {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-height: 58px;
+  margin: 0;
+  padding: 6px 16px;
+  border: 4px solid var(--color-paper);
+  font-family: var(--font-title);
+  font-size: clamp(1.3rem, 4vw, 2rem);
+  text-align: center;
+  transition: background-color 0.2s, color 0.2s, box-shadow 0.2s;
+}
+
+.answer-banner[data-state='empty'] {
+  visibility: hidden;
+}
+
+.answer-banner[data-state='answering'] {
+  background: var(--color-yellow);
+  color: var(--color-ink);
+  box-shadow: 0 0 24px var(--color-yellow);
+}
+
+.answer-banner[data-state='gain'] {
+  background: var(--color-good);
+  color: var(--color-ink);
+}
+
+.answer-banner[data-state='loss'] {
+  background: var(--color-red);
+  color: var(--color-paper);
+}
+
+/* Пока отвечают, карточки слегка темнеют, картинки видны */
+.cards {
+  transition: opacity 0.2s;
+}
+
+.cards.is-dimmed .card {
+  opacity: 0.45;
 }
 
 /* Телефон */
