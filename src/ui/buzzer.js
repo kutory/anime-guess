@@ -1,3 +1,14 @@
+// Esc - пауза. Возвращает функцию, которая выключает слежение.
+export function listenToPauseKey(onPause) {
+  function onKeyDown(event) {
+    if (event.key !== 'Escape' || event.repeat) return;
+    event.preventDefault();
+    onPause();
+  }
+  window.addEventListener('keydown', onKeyDown);
+  return () => window.removeEventListener('keydown', onKeyDown);
+}
+
 // Следит за клавишами игроков. onPress(id игрока) вызывается при нажатии.
 // players: [{ id, key }]. Возвращает функцию, которая выключает слежение.
 export function listenToBuzzer(players, onPress) {

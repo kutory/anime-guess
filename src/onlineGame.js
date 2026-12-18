@@ -6,7 +6,7 @@ import { COUNTDOWN_MS, nextAnimeId } from './game/game.js';
 import { animePool, chosenFilter } from './game/filters.js';
 import { loadPlayed } from './game/history.js';
 import { createSearch } from './game/search.js';
-import { listenToBuzzer } from './ui/buzzer.js';
+import { listenToBuzzer, listenToPauseKey } from './ui/buzzer.js';
 import { createGameScreen } from './ui/gameScreen.js';
 import { isTouchScreen } from './ui/helpers.js';
 import { showResultScreen } from './ui/resultScreen.js';
@@ -78,8 +78,10 @@ export function createOnlineGame(root, { rules, animeList, playerId, connection,
         });
       },
       onPress: press,
+      onPause: () => session.pause(),
     });
     const stopBuzzer = listenToBuzzer(players, press);
+    const stopPauseKey = listenToPauseKey(() => session.pause());
 
     // Пробел на компьютере или кнопка «ОТВЕТИТЬ» на телефоне.
     function press() {
@@ -132,6 +134,7 @@ export function createOnlineGame(root, { rules, animeList, playerId, connection,
         awayIds: Object.keys(away),
         notice: noticeText(away, now),
         isPaused: isPaused(),
+        canPause: session.isHosting(),
         // Нажатие отправлено, а кто отвечает, ещё не известно.
         pressPending: !isPaused() && shown.round.phase === 'cards' && pressedTurn === turnKey(shown),
       });
@@ -144,6 +147,7 @@ export function createOnlineGame(root, { rules, animeList, playerId, connection,
       cancelAnimationFrame(frameId);
       frameId = null;
       stopBuzzer();
+      stopPauseKey();
       worker.terminate();
     }
 

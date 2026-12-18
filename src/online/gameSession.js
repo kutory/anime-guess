@@ -1,6 +1,6 @@
 // Игра по сети без экрана: ведёт игру, если этот игрок хост, и забирает её себе,
 // если хост пропал. Связь с базой передаётся снаружи, поэтому всё проверяется тестами.
-import { createGame } from '../game/game.js';
+import { createGame, togglePause } from '../game/game.js';
 import { packState, resumeHostGame, unpackState, updateHostGame } from './hostGame.js';
 import { randomCode } from './lobby.js';
 
@@ -87,6 +87,19 @@ export function createGameSession({ playerId, connection, leftAt = null, onError
     if (next.phase === 'finished') hosting = null;
   }
 
+  // Кнопка «Пауза» / «Продолжить». Работает только у того, кто ведёт игру.
+  function pause() {
+    if (!hosting || !isConnected) return;
+    const now = connection.serverNow();
+    // Сначала разбираем нажатия, которые уже пришли: тогда пауза подождёт ответа.
+    const current = updateHostGame(hosting.game, room.game.turns, now, connectedIds());
+    const next = togglePause(current, now);
+    if (next === hosting.game) return;
+    hosting.game = next;
+    write(hosting);
+    if (next.phase === 'finished') hosting = null;
+  }
+
   function write(current) {
     writesLeft += 1;
     waitingSince ??= connection.serverNow();
@@ -152,6 +165,7 @@ export function createGameSession({ playerId, connection, leftAt = null, onError
     start,
     update,
     step,
+    pause,
     read,
     isHosting: () => hosting !== null,
     // С какого времени игра стоит, потому что хоста нет. null - не стоит.

@@ -16,7 +16,7 @@
 // первое нажатие, поэтому двое отвечать не могут. at - время сервера Firebase.
 
 import {
-  advanceGame, pressGameBuzzer, restartRound, shiftDeadlines, submitGameAnswer, updateConnected,
+  advanceGame, pressGameBuzzer, RESUME_MS, restartRound, shiftDeadlines, submitGameAnswer, updateConnected,
 } from '../game/game.js';
 
 // Хост немного ждёт, прежде чем открыть карточку или закончить время: нажатие,
@@ -28,14 +28,16 @@ export const WAIT_MS = 400;
 const LATE_MS = 3_000;
 
 // Название текущего хода. Меняется с новым раундом, финалом, после каждой ошибки
-// и когда раунд начинают заново.
-export function turnKey({ roundNumber, final, round, restarts }) {
-  return `${roundNumber}-${final?.number ?? 0}-${restarts}-${round.blockedIds.length}`;
+// когда раунд начинают заново и после паузы хоста (нажатие, застрявшее в пути
+// во время паузы, не должно занять ход).
+export function turnKey({ roundNumber, final, round, restarts, holds = 0 }) {
+  return `${roundNumber}-${final?.number ?? 0}-${restarts + holds}-${round.blockedIds.length}`;
 }
 
 // Может ли игрок сейчас нажать пробел.
-export function canPress({ phase, round }, playerId) {
+export function canPress({ phase, round, holdAt }, playerId) {
   return (
+    holdAt == null &&
     phase === 'round' &&
     round.phase === 'cards' &&
     round.playerIds.includes(playerId) &&
@@ -48,6 +50,10 @@ export function canPress({ phase, round }, playerId) {
 // раунд или ответ, решает хост, поэтому этого не предсказывает.
 export function predictGame(game, now) {
   if (game.phase === 'finished' || game.pausedAt !== null) return game;
+  if (game.holdAt != null) {
+    const isOver = game.resumeEndsAt != null && now >= game.resumeEndsAt;
+    return isOver ? advanceGame(game, game.resumeEndsAt) : game;
+  }
   const { round } = game;
   const isRound = game.phase === 'round';
   if (isRound && (round.phase !== 'cards' || round.openCards === round.rules.cards.length)) return game;
@@ -77,6 +83,10 @@ export function resumeHostGame({ game, turns, hostId, connectedIds, pausedAt, no
     current = updateConnected(current, current.playerIds.filter((id) => id !== hostId && !(id in current.away)), pausedAt);
   }
   if (current.phase === 'finished') return current;
+  // На паузе хоста таймеры посчитает она сама. Отсчёт после паузы начинаем заново.
+  if (current.holdAt != null) {
+    return current.resumeEndsAt == null ? current : { ...current, resumeEndsAt: now + RESUME_MS };
+  }
 
   const deadline = current.phase === 'round' ? current.round.deadline : current.deadline;
   const isLate = current.phase === 'round' && (game.pausedAt ?? pausedAt) - deadline > LATE_MS;

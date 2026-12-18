@@ -8,6 +8,13 @@
 //   'scoreboard' - таблица очков перед финалом (только при ничьей)
 //   'finished'   - игра окончена, победитель лежит в winnerId
 //
+// Пауза хоста (любая фаза, кроме конца игры):
+//   holdAt         - с какого времени стоят таймеры (null - не стоят)
+//   resumeEndsAt   - когда кончится отсчёт после «Продолжить» (null - отсчёта нет)
+//   pauseRequested - паузу нажали, пока вводят ответ: включится сразу после него
+//   holds          - сколько раз ставили паузу, чтобы после неё начинался новый ход
+// Это не то же самое, что pausedAt: там игра ждёт отключившегося.
+//
 // При ничьей после последнего раунда начинается финал. Он идёт в тех же phase
 // 'round' и 'reveal', а в final лежит { number, isDecisive, finalistIds, winnerId }.
 // Очки в финале не меняются. Молчать можно сколько угодно: за пропущенные раунды
@@ -19,6 +26,8 @@ import { createRound, advance, pressBuzzer, removeFromRound, submitAnswer } from
 // animeIds - номера аниме, из которых брать раунды (уже после фильтров).
 // random можно подменить в тестах.
 export const COUNTDOWN_MS = 3_500; // отсчёт 3, 2, 1 и «Старт!» перед первым раундом
+
+export const RESUME_MS = 3_000; // отсчёт 3, 2, 1 после паузы
 
 // countdownMs - сколько идёт отсчёт перед первым раундом. По умолчанию без отсчёта.
 export function createGame({ rules, animeIds, playerIds, totalRounds = rules.defaultRounds, now, random = Math.random, recentIds = [], countdownMs = 0 }) {
@@ -64,6 +73,10 @@ export function createGame({ rules, animeIds, playerIds, totalRounds = rules.def
     leftIds: [], // кого убрали, потому что он не вернулся
     isWalkover: false, // победа из-за того, что остальные вышли или выбыли
     restarts: 0, // сколько раз раунды начинались заново
+    holdAt: null,
+    resumeEndsAt: null,
+    pauseRequested: false,
+    holds: 0,
   };
 }
 
@@ -71,15 +84,24 @@ export function createGame({ rules, animeIds, playerIds, totalRounds = rules.def
 export function advanceGame(game, now) {
   // Игра могла закончиться посреди раунда, если остальные выбыли.
   if (game.phase === 'finished') return game;
+  // Пауза хоста: время стоит, пока не кончится отсчёт после «Продолжить».
+  if (game.holdAt != null) {
+    if (game.resumeEndsAt == null || now < game.resumeEndsAt) return game;
+    game = releaseHold(game, game.resumeEndsAt);
+  }
   // Отсчёт: пока он идёт, ничего не происходит. Потом начинается первый раунд.
   if (game.phase === 'countdown') {
     if (now < game.deadline) return game;
     game = { ...game, phase: 'round', deadline: null };
   }
   // Догоняет время внутри раунда, в том числе только что начатого.
-  const catchUp = (state) => withRound(state, advance(state.round, now));
+  // Если после ответа ждёт пауза, дальше конца ответа время не идёт.
+  const catchUp = (state) => {
+    const stopsAt = state.pauseRequested && state.round.phase === 'answering' ? Math.min(now, state.round.deadline) : now;
+    return withRound(state, advance(state.round, stopsAt));
+  };
   let current = catchUp(game);
-  while (current.deadline !== null && now >= current.deadline) {
+  while (current.holdAt == null && current.deadline !== null && now >= current.deadline) {
     if (current.final) {
       const { winnerId, finalistIds, number } = current.final;
       current = winnerId !== null
@@ -106,7 +128,8 @@ export function advanceGame(game, now) {
 // Игрок нажал пробел.
 export function pressGameBuzzer(game, playerId, now) {
   const current = advanceGame(game, now);
-  if (current.phase !== 'round') return current; // отсчёт или показ ответа: пробел не работает
+  // Пауза, отсчёт или показ ответа: пробел не работает.
+  if (current.holdAt != null || current.phase !== 'round') return current;
   const round = pressBuzzer(current.round, playerId, now);
   if (round === current.round) return current; // нажатие не засчитано
   return { ...current, round };
@@ -134,6 +157,39 @@ export function submitGameAnswer(game, playerId, animeId, now) {
   return withRound(current, submitAnswer(current.round, playerId, animeId, now));
 }
 
+// ---------- Пауза хоста ----------
+
+// Кнопка «Пауза» / «Продолжить».
+export function togglePause(game, now) {
+  // Пока ждут отключившегося, таймеры и так стоят: догонять время нельзя.
+  const current = game.pausedAt == null ? advanceGame(game, now) : game;
+  if (current.phase === 'finished') return current;
+  if (current.holdAt != null) {
+    // Снова пауза, пока шёл отсчёт.
+    if (current.resumeEndsAt != null) return { ...current, resumeEndsAt: null, holds: current.holds + 1 };
+    // Отсчитывать нечего: игра всё равно ждёт отключившегося.
+    if (current.pausedAt != null) return releaseHold(current, current.pausedAt);
+    return { ...current, resumeEndsAt: now + RESUME_MS };
+  }
+  if (current.pauseRequested) return { ...current, pauseRequested: false };
+  if (current.phase === 'round' && current.round.phase === 'answering') return { ...current, pauseRequested: true };
+  return startHold(current, current.pausedAt ?? now);
+}
+
+// Показывать ли на кнопке «Продолжить».
+export function isPauseOn({ holdAt, resumeEndsAt, pauseRequested }) {
+  return Boolean(pauseRequested) || (holdAt != null && resumeEndsAt == null);
+}
+
+function startHold(game, at) {
+  return { ...game, holdAt: at, resumeEndsAt: null, pauseRequested: false, holds: (game.holds ?? 0) + 1 };
+}
+
+// Таймеры идут дальше с того же места: at - время, когда они снова пошли.
+function releaseHold(game, at) {
+  return { ...shiftDeadlines(game, at - game.holdAt), holdAt: null, resumeEndsAt: null };
+}
+
 // ---------- Обрывы связи (только игра по сети) ----------
 
 // Отмечает, кто сейчас на связи, и убирает тех, кого нет слишком долго. Если на связи
@@ -158,9 +214,13 @@ export function updateConnected(game, connectedIds, now) {
 
   const shouldPause = current.playerIds.length - Object.keys(current.away).length < 2;
   if (shouldPause === (current.pausedAt !== null)) return current;
-  return shouldPause
-    ? { ...current, pausedAt: now }
-    : { ...shiftDeadlines(current, now - current.pausedAt), pausedAt: null };
+  if (shouldPause) return { ...current, pausedAt: now };
+  // Во время паузы хоста таймеры сдвинет она, иначе сдвиг был бы двойным.
+  // Если шёл отсчёт, начинаем его заново.
+  if (current.holdAt != null) {
+    return { ...current, pausedAt: null, resumeEndsAt: current.resumeEndsAt == null ? null : now + RESUME_MS };
+  }
+  return { ...shiftDeadlines(current, now - current.pausedAt), pausedAt: null };
 }
 
 function removePlayers(game, ids, now) {
@@ -182,7 +242,7 @@ function removePlayers(game, ids, now) {
     next.final = { ...next.final, finalistIds };
   }
   // Во время отсчёта первый раунд уже создан, из него тоже надо убрать.
-  return next.phase === 'round' || next.phase === 'countdown' ? withRound(next, removeFromRound(next.round, ids, next.pausedAt ?? now)) : next;
+  return next.phase === 'round' || next.phase === 'countdown' ? withRound(next, removeFromRound(next.round, ids, next.holdAt ?? next.pausedAt ?? now)) : next;
 }
 
 // Сдвигает таймеры вперёд: столько времени игра стояла на паузе.
@@ -198,17 +258,26 @@ export function shiftDeadlines(game, ms) {
 export function restartRound(game, now) {
   const { rules, animeId } = game.round;
   const playerIds = game.final ? game.final.finalistIds : game.playerIds;
-  return {
+  const next = {
     ...game,
     round: createRound({ rules, animeId, playerIds, now }),
     deadline: null,
     restarts: game.restarts + 1,
   };
+  return game.pauseRequested ? startHold(next, now) : next;
 }
 
 // Кладёт в игру новое состояние раунда и, если он закончился, подводит его итоги.
 function withRound(game, round) {
   if (round === game.round) return game;
+  const next = applyRound(game, round);
+  const { phase, answeringId } = game.round;
+  const hasAnswered = phase === 'answering' && round.phase !== 'answering';
+  if (!hasAnswered || !game.pauseRequested || next.phase === 'finished') return next;
+  return startHold(next, round.answeredAt[answeringId] ?? round.finishedAt);
+}
+
+function applyRound(game, round) {
   if (round.phase !== 'finished') return { ...game, round };
   if (game.final) return endFinalRound(game, round);
 
@@ -268,7 +337,10 @@ function finishWalkover(game, winnerId) {
 }
 
 function finishGame(game, winnerId) {
-  return { ...game, phase: 'finished', deadline: null, pausedAt: null, winnerId };
+  return {
+    ...game, phase: 'finished', deadline: null, pausedAt: null, winnerId,
+    holdAt: null, resumeEndsAt: null, pauseRequested: false,
+  };
 }
 
 function startNextRound(game, now) {

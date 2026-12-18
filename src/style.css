@@ -278,6 +278,35 @@ h2 {
   color: var(--color-text);
 }
 
+/* Пауза хоста: карточки размыты, надпись поверх, кнопки остаются доступны */
+.pause-button {
+  flex: none;
+}
+
+.game.is-held .cards {
+  filter: blur(28px);
+  pointer-events: none;
+}
+
+.pause-title {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  font-family: var(--font-title);
+  font-size: clamp(3.5rem, 16vw, 10rem);
+  font-weight: 400;
+  color: var(--color-yellow);
+  text-shadow: 6px 6px 0 var(--color-red);
+}
+
+.pause-title.is-count {
+  font-variant-numeric: tabular-nums;
+  font-size: clamp(5rem, 28vw, 16rem);
+}
+
 /* Карточки */
 .cards {
   display: grid;

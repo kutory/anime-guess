@@ -1,6 +1,6 @@
 // Экран игры. Только показывает состояние из src/game, сам ничего не решает.
 
-import { isFinalNext } from '../game/game.js';
+import { isFinalNext, isPauseOn } from '../game/game.js';
 import { rememberPlayed } from '../game/history.js';
 import { createAnswerBox } from './answerBox.js';
 import { recentAnswers } from './answerFlash.js';
@@ -24,7 +24,8 @@ const LEVEL_NAMES = {
 // players - кто сидит за этим экраном: [{ id, name, keyName }]. Обычно один человек.
 // playerNames - имена всех игроков по id. search и onAnswer нужны полю ответа.
 // onPress(id игрока) - то же, что нажатие Пробела: для кнопки на сенсорном экране.
-export function createGameScreen(root, { rules, players, playerNames, search, onAnswer, onPress }) {
+// onPause - кнопка «Пауза», видна, только когда render получает canPause (это хост).
+export function createGameScreen(root, { rules, players, playerNames, search, onAnswer, onPress, onPause }) {
   const touch = isTouchScreen();
   const roundLabel = element('p', 'round-label');
   const timerText = element('p', 'timer-text');
@@ -34,7 +35,14 @@ export function createGameScreen(root, { rules, players, playerNames, search, on
 
   const header = element('header', 'top');
   const labels = element('div', 'top-labels');
-  labels.append(roundLabel, timerText);
+  const pauseButton = element('button', 'small-button pause-button', 'Пауза');
+  pauseButton.type = 'button';
+  pauseButton.hidden = true;
+  pauseButton.addEventListener('click', () => {
+    pauseButton.blur(); // чтобы Пробел не нажимал эту кнопку
+    onPause();
+  });
+  labels.append(roundLabel, timerText, pauseButton);
   header.append(labels, timer);
 
   const cards = rules.cards.map(createCard);
@@ -81,8 +89,13 @@ export function createGameScreen(root, { rules, players, playerNames, search, on
   countdown.append(countdownNumber, countdownCaption);
   countdown.hidden = true;
 
+  // Крупная надпись на паузе, после «Продолжить» - отсчёт. Нажатиям не мешает.
+  const pauseTitle = element('strong', 'pause-title');
+  pauseTitle.setAttribute('role', 'status');
+  pauseTitle.hidden = true;
+
   const layout = element('div', 'game');
-  layout.append(main, scorePanel.node, countdown);
+  layout.append(main, scorePanel.node, countdown, pauseTitle);
   root.replaceChildren(layout);
 
   // Пока на телефоне набирают ответ, игра занимает только то, что не закрыто клавиатурой:
@@ -98,8 +111,20 @@ export function createGameScreen(root, { rules, players, playerNames, search, on
 
   let preloaded; // аниме, картинки которого уже загружаются
 
-  return function render(game, anime, now, { nextAnime, awayIds = [], notice = '', isPaused = false, pressPending = false } = {}) {
+  return function render(game, anime, now, { nextAnime, awayIds = [], notice = '', isPaused = false, pressPending = false, canPause = false } = {}) {
     const { round } = game;
+    // Пауза хоста: всё показываем на момент, когда остановились.
+    const isHeld = game.holdAt != null;
+    const time = isHeld ? game.holdAt : now;
+    layout.classList.toggle('is-held', isHeld);
+    pauseTitle.hidden = !isHeld;
+    if (isHeld) {
+      const isResuming = game.resumeEndsAt != null && !isPaused;
+      pauseTitle.classList.toggle('is-count', isResuming);
+      setText(pauseTitle, isResuming ? String(Math.max(1, seconds(game.resumeEndsAt - now))) : 'Пауза');
+    }
+    pauseButton.hidden = !canPause || game.phase === 'finished';
+    setText(pauseButton, isPauseOn(game) ? 'Продолжить' : 'Пауза');
     if (anime !== preloaded) {
       preloaded = anime;
       rememberPlayed(anime.id); // у каждого игрока: хостом в следующий раз может быть любой
@@ -110,21 +135,22 @@ export function createGameScreen(root, { rules, players, playerNames, search, on
     // Во время отсчёта таймер раунда не идёт: полоска полная и без текста.
     const counting = game.phase === 'countdown';
     // На паузе отсчёт прячем, чтобы было видно, кого ждёт игра.
-    countdown.hidden = !counting || isPaused;
-    if (counting) setText(countdownNumber, countdownText(game.deadline - now));
+    countdown.hidden = !counting || isPaused || isHeld;
+    if (counting) setText(countdownNumber, countdownText(game.deadline - time));
 
-    const msLeft = counting ? round.rules.cardMs : cardMsLeft(round, now);
+    const msLeft = counting ? round.rules.cardMs : cardMsLeft(round, time);
     timerFill.style.clipPath = timerClipPath(msLeft, round.rules.cardMs);
-    timer.classList.toggle('is-paused', isPaused || round.phase === 'answering');
-    setText(timerText, isPaused ? 'Пауза' : counting ? '' : timerLabel(round, msLeft));
+    timer.classList.toggle('is-paused', isPaused || isHeld || round.phase === 'answering');
+    setText(timerText, isPaused || isHeld ? 'Пауза' : counting ? '' : timerLabel(round, msLeft));
 
-    scorePanel.update(game, awayIds, now);
-    setText(noticeLine, notice);
-    noticeLine.hidden = !notice;
+    scorePanel.update(game, awayIds, time);
+    const message = notice || (game.pauseRequested ? 'Пауза включится после ответа' : '');
+    setText(noticeLine, message);
+    noticeLine.hidden = !message;
 
     // Пока отвечают, карточки чуть темнеют, чтобы плашка была заметнее.
     grid.classList.toggle('is-dimmed', round.phase === 'answering');
-    const content = answerBanner(game, players, playerNames, now);
+    const content = answerBanner(game, players, playerNames, time);
     setText(banner, content.text);
     banner.dataset.state = content.state;
 
@@ -155,12 +181,12 @@ export function createGameScreen(root, { rules, players, playerNames, search, on
       scoreboard.replaceChildren(element('h2', '', 'Очки'), createScoreTable(game, playerNames, awayIds));
     }
 
-    setText(status, isPaused ? 'Игра на паузе' : counting ? '' : statusText(game, players, playerNames, now));
+    setText(status, isPaused || isHeld ? 'Игра на паузе' : counting ? '' : statusText(game, players, playerNames, time));
     const isAnswering = pressPending || players.some(({ id }) => id === round.answeringId);
     setTyping(touch && isAnswering);
     answerBox.setOpen(isAnswering);
     if (buzzButton) {
-      const { hidden, enabled } = buzzState(game, players[0].id, { isPaused, pressPending });
+      const { hidden, enabled } = buzzState(game, players[0].id, { isPaused: isPaused || isHeld, pressPending });
       buzzButton.hidden = hidden;
       buzzButton.disabled = !enabled;
     }
