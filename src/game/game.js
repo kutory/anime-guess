@@ -1,4 +1,4 @@
-// Логика целой игры: раунды по очереди, общий счёт, аниме без повторов, AFK, финал.
+// Логика целой игры: раунды по очереди, общий счёт, аниме без повторов, финал.
 // Устроена так же, как round.js: время передаётся снаружи, состояние состоит
 // из простых данных, функции возвращают новое состояние.
 //
@@ -10,7 +10,8 @@
 //
 // При ничьей после последнего раунда начинается финал. Он идёт в тех же phase
 // 'round' и 'reveal', а в final лежит { number, isDecisive, finalistIds, winnerId }.
-// Очки в финале не меняются, пропуски (AFK) не считаются.
+// Очки в финале не меняются. Молчать можно сколько угодно: за пропущенные раунды
+// ничего не отнимается и из игры не убирают. Убирают только тех, кто отключился и не вернулся.
 
 import { freshFirst } from './history.js';
 import { createRound, advance, pressBuzzer, removeFromRound, submitAnswer } from './round.js';
@@ -32,8 +33,6 @@ export function createGame({ rules, animeIds, playerIds, totalRounds = rules.def
   return {
     rules,
     playerIds: [...playerIds], // кто сейчас в игре
-    removedIds: [], // кого убрали за AFK
-    missedRounds: Object.fromEntries(playerIds.map((id) => [id, 0])), // пропуски подряд
     totalRounds,
     animeIds: chosenIds, // по одному аниме на раунд
     // Запас для финалов. В маленькой базе их может быть меньше, чем нужно.
@@ -43,10 +42,10 @@ export function createGame({ rules, animeIds, playerIds, totalRounds = rules.def
     phase: 'round',
     round: createRound({ rules, animeId: chosenIds[0], playerIds, now }),
     deadline: null, // когда закончится показ ответа или таблицы
-    scores: Object.fromEntries(playerIds.map((id) => [id, 0])), // сумма за законченные раунды, вместе со штрафами за AFK
+    scores: Object.fromEntries(playerIds.map((id) => [id, 0])), // сумма за законченные раунды
     mistakes: Object.fromEntries(playerIds.map((id) => [id, 0])), // ошибки за всю игру
     // Когда игрок последний раз получил или потерял очки за ответ, то есть набрал
-    // свою сумму. Штрафы за AFK сюда не входят. Кто не отвечал - начало игры.
+    // свою сумму. Кто не отвечал - начало игры.
     scoredAt: Object.fromEntries(playerIds.map((id) => [id, now])),
     // Жребий на случай полного равенства: побеждает тот, кто стоит раньше. Тянется
     // в начале игры, чтобы в онлайне у всех игроков получился один победитель.
@@ -55,7 +54,6 @@ export function createGame({ rules, animeIds, playerIds, totalRounds = rules.def
     // Только для игры по сети:
     away: {}, // кто отключился и когда: { id игрока: время }
     pausedAt: null, // с какого времени игра на паузе: на связи меньше двух игроков
-    excusedIds: [], // кто отключался в этом раунде: пропуск (AFK) ему не считается
     leftIds: [], // кого убрали, потому что он не вернулся
     isWalkover: false, // победа из-за того, что остальные вышли или выбыли
     restarts: 0, // сколько раз раунды начинались заново
@@ -98,26 +96,13 @@ export function pressGameBuzzer(game, playerId, now) {
   const current = advanceGame(game, now);
   const round = pressBuzzer(current.round, playerId, now);
   if (round === current.round) return current; // нажатие не засчитано
-  return {
-    ...current,
-    round,
-    missedRounds: { ...current.missedRounds, [playerId]: 0 },
-  };
+  return { ...current, round };
 }
 
 // Аниме, которое, скорее всего, будет следующим: его картинки можно загрузить заранее.
 // undefined, если следующего нет.
 export function nextAnimeId({ final, animeIds, finalAnimeIds, roundNumber }) {
   return final ? finalAnimeIds[final.number] : animeIds[roundNumber] ?? finalAnimeIds[0];
-}
-
-// Нужно ли показывать игроку предупреждение об AFK.
-export function hasAfkWarning(game, playerId) {
-  return (
-    !game.final &&
-    game.playerIds.includes(playerId) &&
-    game.missedRounds[playerId] >= game.rules.afk.warnAt
-  );
 }
 
 // Будет ли после последнего раунда финал.
@@ -151,7 +136,6 @@ export function updateConnected(game, connectedIds, now) {
     current = {
       ...game,
       away: Object.fromEntries(awayIds.map((id) => [id, game.away[id] ?? now])),
-      excusedIds: [...new Set([...game.excusedIds, ...awayIds])],
     };
   }
 
@@ -202,7 +186,6 @@ export function restartRound(game, now) {
     round: createRound({ rules, animeId, playerIds, now }),
     deadline: null,
     restarts: game.restarts + 1,
-    excusedIds: Object.keys(game.away),
   };
 }
 
@@ -217,7 +200,7 @@ function withRound(game, round) {
   for (const id of game.playerIds) scores[id] += round.scores[id];
   for (const id of round.blockedIds) mistakes[id] += 1;
 
-  const next = applyAfk({
+  return {
     ...game,
     round,
     phase: 'reveal',
@@ -225,14 +208,7 @@ function withRound(game, round) {
     scores,
     mistakes,
     scoredAt: { ...game.scoredAt, ...round.answeredAt },
-  });
-
-  if (next.playerIds.length === 0) {
-    // Последних игроков убрали всех сразу: победителя выбираем среди них.
-    return finishGame(next, breakTie(next, findLeaders(next, game.playerIds)));
-  }
-  const someoneRemoved = next.playerIds.length < game.playerIds.length;
-  return someoneRemoved && next.playerIds.length === 1 ? finishWalkover(next, next.playerIds[0]) : next;
+  };
 }
 
 // Начинает финал с номером number. Если финалы или новые аниме закончились,
@@ -270,32 +246,6 @@ function endFinalRound(game, round) {
   };
 }
 
-// Считает пропуски после законченного раунда: штрафует и убирает тех, кто AFK.
-function applyAfk(game) {
-  // Кто-то угадал: остальные могли не успеть нажать, пропуск им не считается.
-  if (game.round.result.reason === 'correct') return game;
-
-  const { warnAt, removeAt } = game.rules.afk;
-  const missedRounds = { ...game.missedRounds };
-  const scores = { ...game.scores };
-  const removedNow = [];
-  for (const id of game.playerIds) {
-    // Раунд закончился без верного ответа, значит все нажимавшие ошиблись.
-    if (game.round.blockedIds.includes(id)) continue;
-    if (game.excusedIds.includes(id)) continue; // у него не было связи
-    missedRounds[id] += 1;
-    if (missedRounds[id] >= removeAt) removedNow.push(id);
-    else if (missedRounds[id] > warnAt) scores[id] += game.rules.afkPoints;
-  }
-  return {
-    ...game,
-    missedRounds,
-    scores,
-    playerIds: game.playerIds.filter((id) => !removedNow.includes(id)),
-    removedIds: [...game.removedIds, ...removedNow],
-  };
-}
-
 function finishWalkover(game, winnerId) {
   return finishGame({ ...game, isWalkover: true }, winnerId);
 }
@@ -310,7 +260,6 @@ function startNextRound(game, now) {
     phase: 'round',
     deadline: null,
     roundNumber: game.roundNumber + 1,
-    excusedIds: Object.keys(game.away),
     round: createRound({
       rules: game.rules,
       animeId: game.animeIds[game.roundNumber],

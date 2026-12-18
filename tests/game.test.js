@@ -146,7 +146,7 @@ test('панель очков: лидер сверху, штраф виден с
   assert.deepEqual(standings(game).map(({ id, score }) => [id, score]), [['boris', 0], ['anna', -1]]);
   const reveal = answer(game, 'boris', game.round.animeId, at(2));
   assert.deepEqual(standings(reveal).map(({ id, score }) => [id, score]), [['boris', 4], ['anna', -1]]);
-  assert.deepEqual(standings({ ...reveal, removedIds: ['boris'] }).map(({ id }) => id), ['anna', 'boris']);
+  assert.deepEqual(standings({ ...reveal, leftIds: ['boris'] }).map(({ id }) => id), ['anna', 'boris']);
 });
 
 test('старое состояние не меняется и переживает превращение в текст', () => {

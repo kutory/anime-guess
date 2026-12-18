@@ -16,9 +16,6 @@ export function showResultScreen(root, { game, players, playerNames, restartText
       : 'В финале никто не угадал: решило, у кого меньше ошибок и кто раньше набрал очки';
     panel.append(element('p', 'muted', reason));
   }
-  if (players.length === 1 && game.removedIds.includes(players[0].id)) {
-    panel.append(element('p', 'warning', 'Вас убрали из игры: вы несколько раундов подряд не нажимали пробел.'));
-  }
   if (players.length === 1 && game.leftIds.includes(players[0].id)) {
     panel.append(element('p', 'warning', 'Вы выбыли из игры: вас не было больше 2 минут.'));
   }

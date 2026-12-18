@@ -1,4 +1,4 @@
-// Обрывы связи: отметка «отключился», выбывание, победа последнего, AFK.
+// Обрывы связи: отметка «отключился», выбывание, победа последнего.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
@@ -34,25 +34,7 @@ test('не вернулся за 2 минуты: выбывает, осталь�
   game = updateConnected(game, ['a', 'c'], 1000 + awayRemoveMs);
   assert.deepEqual(game.playerIds, ['a', 'c']);
   assert.deepEqual(game.leftIds, ['b']);
-  assert.deepEqual(game.removedIds, []); // это не AFK
   assert.notEqual(game.phase, 'finished');
-});
-
-test('отключившемуся не считают пропуски, остальным считают', () => {
-  let game = newGame();
-  for (let now = 0; now <= ROUND_MS * 2; now += 500) {
-    game = advanceGame(updateConnected(game, ['a', 'c'], Math.min(now, 1000)), now);
-  }
-  assert.deepEqual(game.missedRounds, { a: 2, b: 0, c: 2 });
-});
-
-test('вернулся под конец раунда: этот пропуск тоже не считается, следующий уже считается', () => {
-  let game = updateConnected(newGame(), ['a', 'c'], 1000);
-  game = updateConnected(game, ['a', 'b', 'c'], cardMs * 4 - 100);
-  game = advanceGame(game, cardMs * 4);
-  assert.equal(game.missedRounds.b, 0);
-  game = advanceGame(game, ROUND_MS * 2);
-  assert.equal(game.missedRounds.b, 1);
 });
 
 test('на связи остался один: пауза, после возвращения игра идёт с того же места', () => {
@@ -91,7 +73,7 @@ test('втроём отключились двое: каждого ждут св
 
 test('в финале выбыл один из двух финалистов: побеждает второй, а не зритель', () => {
   let game = newGame();
-  game = { ...game, scores: { a: 3, b: 3, c: 0 }, roundNumber: 10, rules: { ...classicRules, afk: { warnAt: 99, removeAt: 99 } } };
+  game = { ...game, scores: { a: 3, b: 3, c: 0 }, roundNumber: 10 };
   // Ничья: после ответа ещё показывают таблицу, потом начинается финал.
   game = advanceGame(game, ROUND_MS + scoreboardMs + 1);
   assert.deepEqual(game.final.finalistIds, ['a', 'b']);

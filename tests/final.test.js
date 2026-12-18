@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  createGame, advanceGame, pressGameBuzzer, submitGameAnswer, hasAfkWarning, isFinalNext,
+  createGame, advanceGame, pressGameBuzzer, submitGameAnswer, isFinalNext,
 } from '../src/game/game.js';
 import { classicRules } from '../src/game/modes/classic.js';
 
@@ -187,15 +187,6 @@ test('новых аниме не хватило: играется сколько
   const one = skipRound(startFinal({ animeIds: ANIME.slice(0, 6) }));
   assert.equal(one.phase, 'finished');
   assert.equal(one.winnerId, 'anna');
-});
-
-test('AFK в финале не считается', () => {
-  let game = startFinal();
-  const missed = game.missedRounds;
-  game = skipRound(skipRound(skipRound(game)));
-  assert.deepEqual(game.missedRounds, missed);
-  assert.deepEqual(game.playerIds, ['anna', 'boris', 'vera']);
-  assert.equal(hasAfkWarning(game, 'anna'), false);
 });
 
 test('долгий пропуск времени проходит все финалы по порядку', () => {

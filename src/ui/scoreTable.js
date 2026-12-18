@@ -2,14 +2,13 @@
 import { element, formatScore } from './helpers.js';
 
 // Пометка рядом с ником.
-export function playerNote({ removedIds, leftIds }, id, awayIds = []) {
-  if (removedIds.includes(id)) return ' (AFK)';
+export function playerNote({ leftIds }, id, awayIds = []) {
   if (leftIds.includes(id)) return ' (выбыл)';
   return awayIds.includes(id) ? ' (отключился)' : '';
 }
 
 export function createScoreTable(game, playerNames, awayIds = []) {
-  const isRemoved = (id) => game.removedIds.includes(id) || game.leftIds.includes(id);
+  const isRemoved = (id) => game.leftIds.includes(id);
   const isWinner = (id) => id === game.winnerId;
   const ids = Object.keys(game.scores).sort(
     (a, b) =>

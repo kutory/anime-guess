@@ -1,6 +1,6 @@
 // Экран игры. Только показывает состояние из src/game, сам ничего не решает.
 
-import { hasAfkWarning, isFinalNext } from '../game/game.js';
+import { isFinalNext } from '../game/game.js';
 import { rememberPlayed } from '../game/history.js';
 import { createAnswerBox } from './answerBox.js';
 import { animeTitles, characterName, element, setText } from './helpers.js';
@@ -37,7 +37,6 @@ export function createGameScreen(root, { rules, players, playerNames, search, on
 
   const scorePanel = createScorePanel(playerNames);
   const noticeLine = element('p', 'warning');
-  const afkWarning = element('p', 'warning', 'Вы давно не нажимали пробел. Если так пойдёт дальше, вас уберут из игры.');
 
   const scoreboard = element('section', 'panel');
   let shownScores = null; // какая таблица нарисована
@@ -52,7 +51,7 @@ export function createGameScreen(root, { rules, players, playerNames, search, on
   const answerBox = createAnswerBox({ search, onAnswer });
 
   const main = element('div', 'game-main');
-  main.append(header, noticeLine, afkWarning, grid, scoreboard, reveal, status, answerBox.node);
+  main.append(header, noticeLine, grid, scoreboard, reveal, status, answerBox.node);
   const layout = element('div', 'game');
   layout.append(main, scorePanel.node);
   root.replaceChildren(layout);
@@ -79,7 +78,6 @@ export function createGameScreen(root, { rules, players, playerNames, search, on
 
     const isReveal = game.phase === 'reveal';
     const isScoreboard = game.phase === 'scoreboard';
-    afkWarning.hidden = !players.some(({ id }) => hasAfkWarning(game, id));
 
     grid.hidden = isScoreboard;
     // В быстром финале одна карточка. При показе ответа видны все четыре персонажа.

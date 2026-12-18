@@ -2,13 +2,13 @@
 
 // Лидер сверху, выбывшие внизу. Пока идёт обычный раунд, штраф за ошибку виден сразу,
 // не дожидаясь конца раунда. В финале очки не меняются.
-export function standings({ phase, final, round, scores, removedIds, leftIds }) {
+export function standings({ phase, final, round, scores, leftIds }) {
   const isLive = phase === 'round' && !final;
   return Object.keys(scores)
     .map((id) => ({
       id,
       score: scores[id] + (isLive ? round.scores[id] ?? 0 : 0),
-      isOut: removedIds.includes(id) || leftIds.includes(id),
+      isOut: leftIds.includes(id),
     }))
     .sort((a, b) => a.isOut - b.isOut || b.score - a.score);
 }

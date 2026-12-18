@@ -274,9 +274,9 @@ test('ушли хост и следующий за ним: ведёт трети
   assert.equal(server.game().winnerId, 'c');
 });
 
-test('хоста убрали за AFK, но игру он ведёт дальше, и хост всегда один', async () => {
+test('хост молчит всю игру, но не выбывает: игру он ведёт дальше, и хост всегда один', async () => {
   const server = await startGame();
-  for (let i = 0; i < 400 && server.game().removedIds.length === 0; i += 1) {
+  for (let i = 0; i < 150; i += 1) {
     const game = server.game();
     const id = ['b', 'c'].find((player) => !game.round.blockedIds.includes(player));
     const turn = server.room.game.turns?.[turnKey(game)];
@@ -288,7 +288,8 @@ test('хоста убрали за AFK, но игру он ведёт дальш
     const hosts = Object.values(server.clients).filter(({ session }) => session.isHosting());
     assert.ok(hosts.length <= 1);
   }
-  assert.deepEqual(server.game().removedIds, ['a']);
+  assert.ok(server.game().playerIds.includes('a'));
+  assert.deepEqual(server.game().leftIds, []);
   assert.equal(server.hostId(), 'a');
   assert.equal(server.clients.a.session.isHosting(), true);
 });
