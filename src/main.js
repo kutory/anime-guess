@@ -1,7 +1,7 @@
 // Отсюда начинается программа: загружает базу аниме, переключает экраны
 // (ник и лобби, выбор раундов, игра, победитель) и связывает логику (src/game) с экраном (src/ui).
 import { createTestFinal, TEST_PLAYERS } from './dev/testFinal.js';
-import { createGame, advanceGame, nextAnimeId, pressGameBuzzer, submitGameAnswer } from './game/game.js';
+import { COUNTDOWN_MS, createGame, advanceGame, nextAnimeId, pressGameBuzzer, submitGameAnswer } from './game/game.js';
 import { classicRules } from './game/modes/classic.js';
 import { loadPlayed } from './game/history.js';
 import { createSearch } from './game/search.js';
@@ -43,7 +43,7 @@ function showSetup(animeList) {
     animeList,
     onStart: (totalRounds, poolIds) => {
       const playerIds = SOLO_PLAYERS.map(({ id }) => id);
-      playGame(animeList, SOLO_PLAYERS, createGame({ rules: classicRules, animeIds: poolIds, playerIds, totalRounds, now: Date.now(), recentIds: loadPlayed() }));
+      playGame(animeList, SOLO_PLAYERS, createGame({ rules: classicRules, animeIds: poolIds, playerIds, totalRounds, now: Date.now(), recentIds: loadPlayed(), countdownMs: COUNTDOWN_MS }));
     },
     extraButtons: [
       { text: 'На главную', onClick: () => showStart(animeList) },

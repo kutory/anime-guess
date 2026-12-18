@@ -2,7 +2,7 @@
 // Кто и как ведёт игру, решает online/gameSession.js.
 import { createGameSession } from './online/gameSession.js';
 import { canPress, predictGame, turnKey } from './online/hostGame.js';
-import { nextAnimeId } from './game/game.js';
+import { COUNTDOWN_MS, nextAnimeId } from './game/game.js';
 import { animePool, chosenFilter } from './game/filters.js';
 import { loadPlayed } from './game/history.js';
 import { createSearch } from './game/search.js';
@@ -171,7 +171,7 @@ export function createOnlineGame(root, { rules, animeList, playerId, connection,
     start: (lobby) => {
       const { players, totalRounds } = lobby;
       const animeIds = animePool(animeList, chosenFilter(rules, lobby));
-      return session.start({ players, totalRounds, rules, animeIds, recentIds: loadPlayed() });
+      return session.start({ players, totalRounds, rules, animeIds, recentIds: loadPlayed(), countdownMs: COUNTDOWN_MS });
     },
     update,
     isOpen: () => view !== null,

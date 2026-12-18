@@ -4,6 +4,7 @@ import { isFinalNext } from '../game/game.js';
 import { rememberPlayed } from '../game/history.js';
 import { createAnswerBox } from './answerBox.js';
 import { recentAnswers } from './answerFlash.js';
+import { countdownText } from './countdown.js';
 import { timerClipPath } from './timerBar.js';
 import { animeTitles, characterName, element, formatScore, setText } from './helpers.js';
 import { createScorePanel } from './scorePanel.js';
@@ -56,8 +57,15 @@ export function createGameScreen(root, { rules, players, playerNames, search, on
 
   const main = element('div', 'game-main');
   main.append(header, noticeLine, banner, grid, scoreboard, reveal, status, answerBox.node);
+  // Отсчёт перед первым раундом: крупные 3, 2, 1, «Старт!» поверх всего экрана.
+  const countdownNumber = element('strong', 'countdown-number');
+  const countdownCaption = element('p', 'countdown-caption', 'Приготовьтесь! Знаете аниме — жмите Пробел');
+  const countdown = element('div', 'countdown');
+  countdown.append(countdownNumber, countdownCaption);
+  countdown.hidden = true;
+
   const layout = element('div', 'game');
-  layout.append(main, scorePanel.node);
+  layout.append(main, scorePanel.node, countdown);
   root.replaceChildren(layout);
 
   let preloaded; // аниме, картинки которого уже загружаются
@@ -71,10 +79,16 @@ export function createGameScreen(root, { rules, players, playerNames, search, on
     }
     setText(roundLabel, roundText(game));
 
-    const msLeft = cardMsLeft(round, now);
+    // Во время отсчёта таймер раунда не идёт: полоска полная и без текста.
+    const counting = game.phase === 'countdown';
+    // На паузе отсчёт прячем, чтобы было видно, кого ждёт игра.
+    countdown.hidden = !counting || isPaused;
+    if (counting) setText(countdownNumber, countdownText(game.deadline - now));
+
+    const msLeft = counting ? round.rules.cardMs : cardMsLeft(round, now);
     timerFill.style.clipPath = timerClipPath(msLeft, round.rules.cardMs);
     timer.classList.toggle('is-paused', isPaused || round.phase === 'answering');
-    setText(timerText, isPaused ? 'Пауза' : timerLabel(round, msLeft));
+    setText(timerText, isPaused ? 'Пауза' : counting ? '' : timerLabel(round, msLeft));
 
     scorePanel.update(game, awayIds, now);
     setText(noticeLine, notice);
@@ -96,7 +110,7 @@ export function createGameScreen(root, { rules, players, playerNames, search, on
     grid.classList.toggle('is-final', game.final !== null);
     cards.forEach((card, index) => {
       card.node.hidden = index >= visibleCards;
-      const isOpen = isReveal || index < round.openCards;
+      const isOpen = !counting && (isReveal || index < round.openCards);
       card.show(isOpen ? anime.characters[card.level] : null, isReveal);
     });
 
@@ -113,7 +127,7 @@ export function createGameScreen(root, { rules, players, playerNames, search, on
       scoreboard.replaceChildren(element('h2', '', 'Очки'), createScoreTable(game, playerNames, awayIds));
     }
 
-    setText(status, isPaused ? 'Игра на паузе' : statusText(game, players, playerNames, now));
+    setText(status, isPaused ? 'Игра на паузе' : counting ? '' : statusText(game, players, playerNames, now));
     answerBox.setOpen(players.some(({ id }) => id === round.answeringId));
   };
 }

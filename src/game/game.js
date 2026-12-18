@@ -18,7 +18,10 @@ import { createRound, advance, pressBuzzer, removeFromRound, submitAnswer } from
 
 // animeIds - номера аниме, из которых брать раунды (уже после фильтров).
 // random можно подменить в тестах.
-export function createGame({ rules, animeIds, playerIds, totalRounds = rules.defaultRounds, now, random = Math.random, recentIds = [] }) {
+export const COUNTDOWN_MS = 3_500; // отсчёт 3, 2, 1 и «Старт!» перед первым раундом
+
+// countdownMs - сколько идёт отсчёт перед первым раундом. По умолчанию без отсчёта.
+export function createGame({ rules, animeIds, playerIds, totalRounds = rules.defaultRounds, now, random = Math.random, recentIds = [], countdownMs = 0 }) {
   if (!rules.roundOptions.includes(totalRounds)) {
     throw new Error(`Недопустимое число раундов: ${totalRounds}`);
   }
@@ -39,9 +42,13 @@ export function createGame({ rules, animeIds, playerIds, totalRounds = rules.def
     finalAnimeIds: shuffledIds.slice(totalRounds, totalRounds + rules.final.quickCount + 1),
     final: null,
     roundNumber: 1,
-    phase: 'round',
-    round: createRound({ rules, animeId: chosenIds[0], playerIds, now }),
-    deadline: null, // когда закончится показ ответа или таблицы
+    // Если есть отсчёт, первый раунд начинается после него: таймер и карточки ждут.
+    phase: countdownMs > 0 ? 'countdown' : 'round',
+    round: createRound({ rules, animeId: chosenIds[0], playerIds, now: now + countdownMs }),
+    // Когда кончится отсчёт (только во время отсчёта) или показ ответа или таблицы.
+    deadline: countdownMs > 0 ? now + countdownMs : null,
+    // До этого времени нажатия не засчитываются: это отсчёт.
+    countdownEndsAt: countdownMs > 0 ? now + countdownMs : null,
     scores: Object.fromEntries(playerIds.map((id) => [id, 0])), // сумма за законченные раунды
     mistakes: Object.fromEntries(playerIds.map((id) => [id, 0])), // ошибки за всю игру
     // Когда игрок последний раз получил или потерял очки за ответ, то есть набрал
@@ -64,6 +71,11 @@ export function createGame({ rules, animeIds, playerIds, totalRounds = rules.def
 export function advanceGame(game, now) {
   // Игра могла закончиться посреди раунда, если остальные выбыли.
   if (game.phase === 'finished') return game;
+  // Отсчёт: пока он идёт, ничего не происходит. Потом начинается первый раунд.
+  if (game.phase === 'countdown') {
+    if (now < game.deadline) return game;
+    game = { ...game, phase: 'round', deadline: null };
+  }
   // Догоняет время внутри раунда, в том числе только что начатого.
   const catchUp = (state) => withRound(state, advance(state.round, now));
   let current = catchUp(game);
@@ -94,6 +106,7 @@ export function advanceGame(game, now) {
 // Игрок нажал пробел.
 export function pressGameBuzzer(game, playerId, now) {
   const current = advanceGame(game, now);
+  if (current.phase !== 'round') return current; // отсчёт или показ ответа: пробел не работает
   const round = pressBuzzer(current.round, playerId, now);
   if (round === current.round) return current; // нажатие не засчитано
   return { ...current, round };
@@ -168,13 +181,17 @@ function removePlayers(game, ids, now) {
     if (finalistIds.length === 1) return finishWalkover(next, finalistIds[0]);
     next.final = { ...next.final, finalistIds };
   }
-  return next.phase === 'round' ? withRound(next, removeFromRound(next.round, ids, next.pausedAt ?? now)) : next;
+  // Во время отсчёта первый раунд уже создан, из него тоже надо убрать.
+  return next.phase === 'round' || next.phase === 'countdown' ? withRound(next, removeFromRound(next.round, ids, next.pausedAt ?? now)) : next;
 }
 
 // Сдвигает таймеры вперёд: столько времени игра стояла на паузе.
 export function shiftDeadlines(game, ms) {
   const shift = (deadline) => (deadline === null ? null : deadline + ms);
-  return { ...game, deadline: shift(game.deadline), round: { ...game.round, deadline: shift(game.round.deadline) } };
+  const next = { ...game, deadline: shift(game.deadline), round: { ...game.round, deadline: shift(game.round.deadline) } };
+  // Пауза во время отсчёта: пробел должен молчать до нового конца отсчёта.
+  if (game.phase === 'countdown') next.countdownEndsAt = next.deadline;
+  return next;
 }
 
 // Начинает текущий раунд заново. Очки за него ещё не начислены, поэтому счёт не меняется.

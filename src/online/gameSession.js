@@ -33,10 +33,11 @@ export function createGameSession({ playerId, connection, leftAt = null, onError
     return [...new Set([playerId, ...Object.keys(room.players ?? {})])];
   }
 
-  async function start({ players, totalRounds, rules, animeIds, recentIds }) {
+  // countdownMs - отсчёт перед первым раундом (в приложении COUNTDOWN_MS, в тестах без него).
+  async function start({ players, totalRounds, rules, animeIds, recentIds, countdownMs = 0 }) {
     const playerNames = Object.fromEntries(players.map(({ id, nick }) => [id, nick]));
     const playerIds = players.map(({ id }) => id);
-    const game = createGame({ rules, animeIds, recentIds, playerIds, totalRounds, now: connection.serverNow() });
+    const game = createGame({ rules, animeIds, recentIds, playerIds, totalRounds, now: connection.serverNow(), countdownMs });
     const current = { id: randomCode(), key: randomCode(), game, playerNames };
     hosting = current;
     lostAt = null;

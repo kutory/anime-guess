@@ -104,6 +104,8 @@ function applyTurn(game, turn, until) {
   if (game.phase !== 'round' || !turn?.press || turn.press.at > until) return game;
   const { round } = game;
   if (round.phase === 'cards') {
+    // Нажатие во время отсчёта не засчитывается, даже если хост обработал его позже.
+    if (turn.press.at < game.countdownEndsAt) return game;
     // Если нажатие шло дольше WAIT_MS, карточка уже открылась: считаем, что нажали сразу после.
     const cardOpenedAt = round.deadline - round.rules.cardMs;
     return pressGameBuzzer(game, turn.press.id, Math.max(turn.press.at, cardOpenedAt));

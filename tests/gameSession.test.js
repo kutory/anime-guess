@@ -293,3 +293,20 @@ test('хост молчит всю игру, но не выбывает: игр�
   assert.equal(server.hostId(), 'a');
   assert.equal(server.clients.a.session.isHosting(), true);
 });
+
+test('отсчёт по сети: общее время в базе, нажатие во время отсчёта не считается', async () => {
+  const server = createServer();
+  for (const id of ['a', 'b']) server.open(id);
+  const startedAt = server.now;
+  await server.clients.a.session.start({
+    players: ['a', 'b'].map((id) => ({ id, nick: id })), totalRounds: 10, rules: classicRules, animeIds: ANIME, countdownMs: 3500,
+  });
+  assert.equal(server.game().phase, 'countdown');
+  assert.equal(server.game().deadline, startedAt + 3500);
+  assert.equal(server.game().round.deadline, startedAt + 3500 + cardMs);
+  server.act({ press: { id: 'b', at: server.now + 100 } });
+  await server.wait(6000);
+  assert.equal(server.game().phase, 'round');
+  assert.equal(server.game().round.answeringId, null);
+  assert.equal(server.game().round.deadline, startedAt + 3500 + cardMs);
+});
