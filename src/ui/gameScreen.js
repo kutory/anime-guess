@@ -4,6 +4,7 @@ import { isFinalNext } from '../game/game.js';
 import { rememberPlayed } from '../game/history.js';
 import { createAnswerBox } from './answerBox.js';
 import { recentAnswers } from './answerFlash.js';
+import { timerClipPath } from './timerBar.js';
 import { animeTitles, characterName, element, formatScore, setText } from './helpers.js';
 import { createScorePanel } from './scorePanel.js';
 import { createScoreTable } from './scoreTable.js';
@@ -71,7 +72,7 @@ export function createGameScreen(root, { rules, players, playerNames, search, on
     setText(roundLabel, roundText(game));
 
     const msLeft = cardMsLeft(round, now);
-    timerFill.style.transform = `scaleX(${msLeft / round.rules.cardMs})`;
+    timerFill.style.clipPath = timerClipPath(msLeft, round.rules.cardMs);
     timer.classList.toggle('is-paused', isPaused || round.phase === 'answering');
     setText(timerText, isPaused ? 'Пауза' : timerLabel(round, msLeft));
 
