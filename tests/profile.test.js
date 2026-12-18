@@ -4,7 +4,7 @@ import {
   addResult, createStatsRecorder, gameResult, isGoogleUser, newProfile, signInGoogle, signInProblem,
 } from '../src/online/profile.js';
 
-const finished = { phase: 'finished', winnerId: 'a', scores: { a: 7, b: -1 } };
+const finished = { phase: 'finished', winnerId: 'a', playerIds: ['a', 'b'], scores: { a: 7, b: -1 } };
 const call = { gameId: 'G1', game: finished, playerId: 'a', nick: 'Аня' };
 
 function createStorage() {
@@ -23,11 +23,31 @@ test('итог игры: победа и очки с минусом, зрите�
   assert.equal(gameResult({ ...finished, phase: 'round' }, 'a'), null);
 });
 
+test('не доигранная до конца игра не считается', () => {
+  assert.equal(gameResult({ ...finished, isWalkover: true }, 'a'), null);
+  assert.equal(gameResult({ ...finished, playerIds: ['a'] }, 'b'), null); // b вышел и не вернулся
+  assert.equal(gameResult({ ...finished, playerIds: ['a'], scores: { a: 7 } }, 'a'), null);
+});
+
+test('игра, уже записанная в профиль, второй раз не прибавляется', () => {
+  const result = { gameId: 'ABCDEF', nick: 'y', isWin: true, points: 2 };
+  const once = addResult(newProfile('x', 5), result);
+  assert.equal(addResult(once, result), once);
+});
+
+test('в профиле остаются только последние 20 номеров игр', () => {
+  let profile = newProfile('x', 5);
+  for (let i = 1; i <= 25; i += 1) profile = addResult(profile, { gameId: `G${i}`, nick: 'x', isWin: false, points: 0 });
+  assert.equal(Object.keys(profile.counted).length, 20);
+  assert.equal(profile.counted.G5, undefined);
+  assert.equal(profile.counted.G6, 6);
+});
+
 test('результат прибавляется, дата регистрации не меняется', () => {
   const before = { nick: 'x', registeredAt: 5, games: 2, wins: 1, points: 3 };
   assert.deepEqual(
-    addResult(before, { nick: 'y', isWin: true, points: -1 }),
-    { nick: 'y', registeredAt: 5, games: 3, wins: 2, points: 2 },
+    addResult(before, { gameId: 'G1', nick: 'y', isWin: true, points: -1 }),
+    { nick: 'y', registeredAt: 5, games: 3, wins: 2, points: 2, counted: { G1: 3 } },
   );
 });
 
@@ -39,7 +59,7 @@ test('одна игра считается один раз, даже при дв
   const record = open();
   await Promise.all([record(call), record(call)]);
   await open()(call);
-  assert.deepEqual(saved, [['u', { nick: 'Аня', isWin: true, points: 7 }]]);
+  assert.deepEqual(saved, [['u', { gameId: 'G1', nick: 'Аня', isWin: true, points: 7 }]]);
 });
 
 test('без входа через Google игра не записывается, и после входа тоже', async () => {

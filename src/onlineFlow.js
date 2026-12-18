@@ -1,10 +1,12 @@
 // Путь игрока: приветствие -> ник -> создать комнату или войти по ссылке -> лобби -> игра -> лобби.
 import { createIdentity } from './online/identity.js';
+import { rankLeaderboard } from './online/leaderboard.js';
 import { cleanNick, nickProblem, parseRoomCode, readLobby } from './online/lobby.js';
 import { createWelcomeMemory } from './online/welcome.js';
 import { createOnlineGame } from './onlineGame.js';
 import { createAccountBox } from './ui/accountBox.js';
 import { showNickScreen } from './ui/nickScreen.js';
+import { showLeaderboardScreen } from './ui/leaderboardScreen.js';
 import { createLobbyScreen } from './ui/lobbyScreen.js';
 import { showWelcomeScreen } from './ui/welcomeScreen.js';
 
@@ -74,6 +76,22 @@ export function startOnlineFlow(root, { rules, animeList, onSolo }) {
       getNick: () => validNick(getNick()) ?? DEFAULT_NICK,
       onSignedIn: done,
       onGuest: done,
+      onLeaderboard: () => showLeaderboard(() => greet(next)),
+    });
+  }
+
+  function showLeaderboard(onBack) {
+    showLeaderboardScreen(root, {
+      onBack,
+      load: async () => {
+        const loaded = await loadAccount();
+        const isSignedIn = loaded.isSignedIn();
+        // Заодно обновляет мою строку, если прошлая запись не дошла.
+        if (isSignedIn) await loaded.readProfile(validNick(getNick()) ?? DEFAULT_NICK).catch(console.warn);
+        const { readLeaderboard } = await import('./online/account.js');
+        const myId = isSignedIn ? loaded.userId() : null;
+        return { ...rankLeaderboard(await readLeaderboard(), myId), isSignedIn };
+      },
     });
   }
 
@@ -103,7 +121,10 @@ export function startOnlineFlow(root, { rules, animeList, onSolo }) {
         const { createRoom } = await import('./online/firebase.js');
         await enter(await createRoom({ totalRounds: rules.defaultRounds }), nick);
       },
-      extraButtons: [{ text: 'Играть одному', onClick: onSolo }],
+      extraButtons: [
+        { text: 'Играть одному', onClick: onSolo },
+        { text: 'Таблица рекордов', onClick: () => showLeaderboard(() => showHome()) },
+      ],
       createHeader: (input) => {
         const box = createAccountBox({
           loadAccount,

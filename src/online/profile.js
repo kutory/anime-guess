@@ -1,25 +1,36 @@
 // Профиль игрока, вошедшего через Google: что в нём лежит и когда считать игру.
 // Здесь нет ни экрана, ни Firebase, поэтому всё проверяется тестами.
 //
-// В базе: users/{id входа} = { nick, registeredAt, games, wins, points }.
+// В базе: users/{id входа} = { nick, registeredAt, games, wins, points, counted }.
+// counted = { [номер игры]: какой по счёту она была } - последние засчитанные игры.
 // Почта, имя и фото из Google в базу не попадают.
 
 const COUNTED_KEY = 'guess-anime.countedGames';
 const MAX_COUNTED = 100;
+const MAX_IN_PROFILE = 20;
 
 export function newProfile(nick, registeredAt) {
   return { nick, registeredAt, games: 0, wins: 0, points: 0 };
 }
 
-// Итог законченной игры для одного игрока. null - игра не закончена или он только смотрел.
+// Итог игры для одного игрока. null - игра не засчитывается: не доиграна до конца
+// (в том числе победа из-за того, что соперники вышли), играл меньше чем вдвоём,
+// или этот игрок выбыл либо только смотрел.
 export function gameResult(game, playerId) {
-  if (game.phase !== 'finished' || !(playerId in game.scores)) return null;
+  if (game.phase !== 'finished' || game.isWalkover) return null;
+  if (Object.keys(game.scores).length < 2 || !game.playerIds.includes(playerId)) return null;
   return { isWin: game.winnerId === playerId, points: game.scores[playerId] };
 }
 
-export function addResult(profile, { nick, isWin, points }) {
+// Уже засчитанную игру не прибавляет: тот же аккаунт мог играть с двух устройств.
+export function addResult(profile, { gameId, nick, isWin, points }) {
+  if (profile.counted?.[gameId]) return profile;
+  const counted = Object.entries({ ...profile.counted, [gameId]: profile.games + 1 })
+    .sort(([, a], [, b]) => b - a)
+    .slice(0, MAX_IN_PROFILE);
   return {
     ...profile,
+    counted: Object.fromEntries(counted),
     nick,
     games: profile.games + 1,
     wins: profile.wins + (isWin ? 1 : 0),
@@ -42,7 +53,7 @@ export function createStatsRecorder({ storage, getUserId, save }) {
     store(storage, [gameId, ...counted].slice(0, MAX_COUNTED));
     if (!userId) return;
     try {
-      await save(userId, { nick, ...result });
+      await save(userId, { gameId, nick, ...result });
     } catch (error) {
       store(storage, load(storage).filter((id) => id !== gameId)); // попробуем в следующий раз
       throw error;

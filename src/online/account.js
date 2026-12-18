@@ -3,8 +3,9 @@
 import {
   getAuth, GoogleAuthProvider, linkWithPopup, signInAnonymously, signInWithCredential, signInWithPopup, signOut,
 } from 'firebase/auth';
-import { ref, runTransaction, serverTimestamp } from 'firebase/database';
+import { get, ref, runTransaction, serverTimestamp, set } from 'firebase/database';
 import { explainErrors, openApp, openDatabase } from './firebase.js';
+import { leaderboardRow } from './leaderboard.js';
 import { addResult, createStatsRecorder, isGoogleUser, newProfile, signInGoogle, signInProblem } from './profile.js';
 
 const api = { GoogleAuthProvider, linkWithPopup, signInWithCredential, signInWithPopup };
@@ -25,7 +26,21 @@ async function changeProfile(userId, nick, change = (profile) => profile) {
       { applyLocally: false },
     ),
   );
-  return snapshot.val();
+  const profile = snapshot.val();
+  await publish(userId, profile);
+  return profile;
+}
+
+// Копирует ник и цифры в таблицу рекордов. Неудача не должна мешать статистике:
+// строка запишется в следующий раз.
+async function publish(userId, profile) {
+  const row = leaderboardRow(profile);
+  if (!row || !isGoogleUser(getAuth(openApp()).currentUser)) return;
+  await explainErrors(set(ref(openDatabase(), `leaderboard/${userId}`), row)).catch(console.warn);
+}
+
+export async function readLeaderboard() {
+  return (await explainErrors(get(ref(openDatabase(), 'leaderboard')))).val();
 }
 
 // Для главного экрана. Кто не вошёл через Google, входит анонимно: такой профиль
@@ -39,6 +54,7 @@ export async function openAccount() {
 
   return {
     isSignedIn: () => isGoogleUser(auth.currentUser),
+    userId: () => auth.currentUser?.uid ?? null,
     readProfile,
     // Вызывать прямо из нажатия на кнопку. null - игрок сам закрыл окно.
     async signIn(nick) {

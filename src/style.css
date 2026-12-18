@@ -795,6 +795,50 @@ h2 {
   font-size: clamp(1.15rem, 5vw, 1.5rem);
 }
 
+/* Таблица рекордов */
+.leader-content {
+  align-self: stretch;
+}
+
+.leader-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0 4px;
+  font-variant-numeric: tabular-nums;
+}
+
+.leader-table th {
+  padding: 0 4px;
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+}
+
+.leader-table td {
+  padding: 6px 4px;
+  background: var(--color-ink);
+  font-weight: 700;
+}
+
+.leader-table th:nth-child(2),
+.leader-table td:nth-child(2) {
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+
+.leader-table td:nth-child(2) {
+  width: 100%;
+}
+
+.leader-table tr.is-me td {
+  background: var(--color-yellow);
+  color: var(--color-ink);
+}
+
+.leader-table .leader-gap td {
+  padding: 0;
+  background: none;
+}
+
 /* Ник и лобби */
 .text-input {
   min-width: 0;

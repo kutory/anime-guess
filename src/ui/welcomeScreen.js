@@ -1,9 +1,9 @@
 // Приветственный экран перед главным: войти через Google или играть гостем.
 // loadAccount() - то, что возвращает openAccount. getNick() - ник для нового профиля.
-// onSignedIn(профиль или null) и onGuest() - игрок сделал выбор.
-import { element } from './helpers.js';
+// onSignedIn(профиль или null) и onGuest() - игрок сделал выбор. onLeaderboard() - таблица.
+import { element, smallButton } from './helpers.js';
 
-export function showWelcomeScreen(root, { loadAccount, getNick, onSignedIn, onGuest }) {
+export function showWelcomeScreen(root, { loadAccount, getNick, onSignedIn, onGuest, onLeaderboard }) {
   const screen = element('div', 'panel welcome');
   const google = element('button', 'main-button google-button', 'Войти через Google');
   google.type = 'button';
@@ -59,6 +59,7 @@ export function showWelcomeScreen(root, { loadAccount, getNick, onSignedIn, onGu
     element('p', 'muted', 'Сохраним ваши игры, победы и очки'),
     message,
     guest,
+    smallButton('Таблица рекордов', () => finish(onLeaderboard)),
   );
   root.replaceChildren(screen);
 }
