@@ -714,6 +714,20 @@ h2 {
   color: var(--color-ink);
 }
 
+/* Вход через Google на главном экране */
+.account-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.account-box[hidden],
+.account-box [hidden],
+.account-box .warning:empty {
+  display: none;
+}
+
 /* Ник и лобби */
 .text-input {
   min-width: 0;

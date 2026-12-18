@@ -1,7 +1,8 @@
 // Путь игрока: ник -> создать комнату или войти по ссылке -> лобби -> игра -> лобби.
 import { createIdentity } from './online/identity.js';
-import { parseRoomCode, readLobby } from './online/lobby.js';
+import { cleanNick, nickProblem, parseRoomCode, readLobby } from './online/lobby.js';
 import { createOnlineGame } from './onlineGame.js';
+import { createAccountBox } from './ui/accountBox.js';
 import { showNickScreen } from './ui/nickScreen.js';
 import { createLobbyScreen } from './ui/lobbyScreen.js';
 
@@ -52,6 +53,18 @@ export function startOnlineFlow(root, { rules, animeList, onSolo }) {
         await enter(await createRoom({ totalRounds: rules.defaultRounds }), nick);
       },
       extraButtons: [{ text: 'Играть одному', onClick: onSolo }],
+      createExtra: (input) =>
+        createAccountBox({
+          loadAccount: async () => (await import('./online/account.js')).openAccount(),
+          getNick: () => {
+            const nick = cleanNick(input.value);
+            return nickProblem(nick) ? null : nick;
+          },
+          onProfile: ({ nick }) => {
+            input.value = nick;
+            writeStorage(localStorage, NICK_KEY, nick);
+          },
+        }),
     });
   }
 
@@ -111,6 +124,10 @@ export function startOnlineFlow(root, { rules, animeList, onSolo }) {
         room.setReady(false).catch(console.error);
       },
       onClose: showLobby,
+      // Статистика вошедших через Google. Ошибка не должна мешать игре.
+      onFinished: (result) => {
+        import('./online/account.js').then(({ recordGame }) => recordGame(result)).catch(console.warn);
+      },
     });
     if (roomData) online.update(roomData, state.isConnected);
 

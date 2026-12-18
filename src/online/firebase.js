@@ -22,13 +22,17 @@ const config = {
 // Ошибка, текст которой можно показать игроку.
 export class OnlineError extends Error {}
 
-let database;
-function openDatabase() {
+let app;
+export function openApp() {
   if (!config.apiKey || !config.databaseURL) {
     throw new OnlineError('Игра по сети ещё не настроена: нет файла .env.local с настройками Firebase.');
   }
-  database ??= getDatabase(initializeApp(config));
-  return database;
+  app ??= initializeApp(config);
+  return app;
+}
+
+export function openDatabase() {
+  return getDatabase(openApp());
 }
 
 // Создаёт пустую комнату и возвращает её код.
@@ -186,7 +190,7 @@ export async function enterRoom({ code, playerId, nick, onRoom, onKicked }) {
 }
 
 // Firebase без связи ждёт бесконечно, поэтому ограничиваем время сами.
-async function explainErrors(promise) {
+export async function explainErrors(promise) {
   let timer;
   const timeout = new Promise((_, reject) => {
     timer = setTimeout(

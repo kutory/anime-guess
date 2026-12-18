@@ -14,7 +14,8 @@ import { showResultScreen } from './ui/resultScreen.js';
 // connection - то, что вернул enterRoom. onOpen и onClose вызываются, когда экран
 // занимает игра и когда его снова нужно отдать лобби. memory - что игрок помнит об игре
 // после обновления страницы: { closedGame, takeLeftAt, saveLeftAt }.
-export function createOnlineGame(root, { rules, animeList, playerId, connection, memory, onOpen, onClose }) {
+// onFinished({ gameId, game, playerId, nick }) - игра закончилась (может прийти повторно).
+export function createOnlineGame(root, { rules, animeList, playerId, connection, memory, onOpen, onClose, onFinished }) {
   const animeById = new Map(animeList.map((anime) => [anime.id, anime]));
   const session = createGameSession({ playerId, connection, leftAt: memory.takeLeftAt() });
   let isConnected = true;
@@ -160,6 +161,7 @@ export function createOnlineGame(root, { rules, animeList, playerId, connection,
         }
         draw(); // последний кадр закрывает поле ответа и выключает микрофон
         close();
+        onFinished?.({ gameId: id, game, playerId, nick: playerNames[playerId] });
         showResultScreen(root, {
           game,
           players,
