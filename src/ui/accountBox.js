@@ -1,27 +1,23 @@
-// Вход на главном экране: «Войти через Google» или статистика и «Выйти».
-// loadAccount() - то, что возвращает openAccount. getNick() - ник из поля или null.
-// onProfile(профиль) - вошедшего нужно показать под его ником.
+// Верх главного экрана: кто вы («Гость» и «Войти» или ник и «Выйти») и статистика.
+// loadAccount() - то, что возвращает openAccount. getNick() - ник из поля или сохранённый,
+// null - если годного нет. onProfile(профиль) - вошедшего нужно показать под его ником.
 import { element, formatScore, smallButton } from './helpers.js';
 
-export function createAccountBox({ loadAccount, getNick, onProfile }) {
+export function createAccountBox({ loadAccount, getNick, defaultNick, onProfile }) {
   const box = element('div', 'account-box');
-  const info = element('p', 'muted');
+  const bar = element('div', 'account-bar');
+  const who = element('span', 'account-name', 'Гость');
+  const stats = element('p', 'muted');
   const message = element('p', 'warning');
   message.setAttribute('role', 'alert');
-  box.hidden = true; // пока не ясно, работает ли вход, ничего не показываем
 
   let account;
-  const signIn = smallButton('Войти через Google', async () => {
+  const signIn = smallButton('Войти', async () => {
     message.textContent = '';
-    const nick = getNick();
-    if (!nick) {
-      message.textContent = 'Сначала введите ник.';
-      return;
-    }
     signIn.disabled = true;
     try {
       // До открытия окна Google не должно быть ни одного await.
-      showProfile(await account.signIn(nick));
+      showProfile(await account.signIn(getNick() ?? defaultNick));
     } catch (error) {
       message.textContent = error.message;
       show(null);
@@ -41,37 +37,42 @@ export function createAccountBox({ loadAccount, getNick, onProfile }) {
     show(null);
   });
 
+  const showName = () => {
+    who.textContent = account?.isSignedIn() ? (getNick() ?? defaultNick) : 'Гость';
+  };
+
   // profile - null, если его не удалось прочитать или игрок не вошёл.
   function show(profile) {
-    const isSignedIn = account.isSignedIn();
-    signIn.hidden = isSignedIn;
+    const isSignedIn = Boolean(account?.isSignedIn());
+    // Пока вход не загрузился, кнопок нет: нажимать их ещё не на что.
+    signIn.hidden = !account || isSignedIn;
     signOut.hidden = !isSignedIn;
-    info.hidden = !isSignedIn;
-    info.textContent = profile
-      ? `Вы вошли через Google. Игр: ${profile.games}, побед: ${profile.wins}, очков: ${formatScore(profile.points)}.`
-      : 'Вы вошли через Google.';
+    stats.hidden = !(isSignedIn && profile);
+    if (profile) stats.textContent = `Игр: ${profile.games}, побед: ${profile.wins}, очков: ${formatScore(profile.points)}.`;
+    showName();
   }
 
   function showProfile(profile) {
-    show(profile);
     if (profile) onProfile(profile);
+    show(profile);
   }
 
-  box.append(info, signIn, signOut, message);
+  bar.append(who, signIn, signOut);
+  box.append(bar, stats, message);
+  show(null);
 
   async function start() {
     account = await loadAccount();
     show(null);
-    box.hidden = false;
     if (!account.isSignedIn()) return;
     try {
-      showProfile(await account.readProfile(getNick() ?? 'Игрок'));
+      showProfile(await account.readProfile(getNick() ?? defaultNick));
     } catch (error) {
       message.textContent = error.message;
     }
   }
-  // Нет настроек Firebase или связи: вход просто не показываем.
+  // Нет настроек Firebase или связи: остаётся «Гость» без кнопки входа.
   start().catch((error) => console.warn(error.message));
 
-  return box;
+  return { node: box, showName };
 }

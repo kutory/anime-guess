@@ -1,14 +1,32 @@
-// Путь игрока: ник -> создать комнату или войти по ссылке -> лобби -> игра -> лобби.
+// Путь игрока: приветствие -> ник -> создать комнату или войти по ссылке -> лобби -> игра -> лобби.
 import { createIdentity } from './online/identity.js';
 import { cleanNick, nickProblem, parseRoomCode, readLobby } from './online/lobby.js';
+import { createWelcomeMemory } from './online/welcome.js';
 import { createOnlineGame } from './onlineGame.js';
 import { createAccountBox } from './ui/accountBox.js';
 import { showNickScreen } from './ui/nickScreen.js';
 import { createLobbyScreen } from './ui/lobbyScreen.js';
+import { showWelcomeScreen } from './ui/welcomeScreen.js';
 
 const NICK_KEY = 'guess-anime.nick';
 const CLOSED_GAME_KEY = 'guess-anime.closedGame';
 const LEFT_AT_KEY = 'guess-anime.leftAt';
+const DEFAULT_NICK = 'Игрок'; // под ним создаётся профиль, если ника ещё нет
+const ACCOUNT_WAIT_MS = 4000; // дольше приветственный экран не ждёт ответа о входе
+
+const welcome = createWelcomeMemory(() => sessionStorage);
+
+// Вход загружается один раз: два анонимных входа сразу мешали бы друг другу.
+let account;
+function loadAccount() {
+  account ??= import('./online/account.js')
+    .then(({ openAccount }) => openAccount())
+    .catch((error) => {
+      account = undefined;
+      throw error;
+    });
+  return account;
+}
 
 // onSolo - игрок выбрал игру на одном компьютере.
 export function startOnlineFlow(root, { rules, animeList, onSolo }) {
@@ -18,13 +36,45 @@ export function startOnlineFlow(root, { rules, animeList, onSolo }) {
     locks: navigator.locks,
   });
   const getNick = () => readStorage(localStorage, NICK_KEY) ?? '';
+  const validNick = (value) => {
+    const nick = cleanNick(value);
+    return nickProblem(nick) ? null : nick;
+  };
+  // Ник по умолчанию в поле не подставляем: его игрок сам не придумывал.
+  const useProfile = (profile) => {
+    if (profile && profile.nick !== DEFAULT_NICK) writeStorage(localStorage, NICK_KEY, profile.nick);
+  };
 
   const params = new URLSearchParams(location.search);
   const code = parseRoomCode(params.get('room'));
   if (code) {
     comeBack(code);
   } else {
-    showHome(params.has('room') ? 'Ссылка на комнату неправильная. Попросите прислать её ещё раз.' : '');
+    const problem = params.has('room') ? 'Ссылка на комнату неправильная. Попросите прислать её ещё раз.' : '';
+    greet(() => showHome(problem));
+  }
+
+  // Перед next() показывает приветственный экран, если он нужен. Вошедшие через
+  // Google его не видят.
+  async function greet(next) {
+    if (welcome.isPassed()) return next();
+    const done = (profile) => {
+      useProfile(profile);
+      welcome.pass();
+      next();
+    };
+    root.textContent = 'Загрузка…';
+    const isSignedIn = await Promise.race([
+      loadAccount().then((loaded) => loaded.isSignedIn(), () => false),
+      new Promise((resolve) => setTimeout(resolve, ACCOUNT_WAIT_MS, false)),
+    ]);
+    if (isSignedIn) return done();
+    showWelcomeScreen(root, {
+      loadAccount,
+      getNick: () => validNick(getNick()) ?? DEFAULT_NICK,
+      onSignedIn: done,
+      onGuest: done,
+    });
   }
 
   // Если этот браузер уже был в комнате (страницу обновили или закрыли), возвращает
@@ -32,7 +82,8 @@ export function startOnlineFlow(root, { rules, animeList, onSolo }) {
   async function comeBack(roomCode) {
     root.textContent = 'Заходим в комнату…';
     const me = await identity.recall(roomCode);
-    if (!me) return showJoin(roomCode);
+    if (!me) return greet(() => showJoin(roomCode));
+    welcome.pass(); // игрок уже в комнате: не задерживаем его приветствием
     try {
       await enter(roomCode, me.nick, me.id);
     } catch (error) {
@@ -53,18 +104,19 @@ export function startOnlineFlow(root, { rules, animeList, onSolo }) {
         await enter(await createRoom({ totalRounds: rules.defaultRounds }), nick);
       },
       extraButtons: [{ text: 'Играть одному', onClick: onSolo }],
-      createExtra: (input) =>
-        createAccountBox({
-          loadAccount: async () => (await import('./online/account.js')).openAccount(),
-          getNick: () => {
-            const nick = cleanNick(input.value);
-            return nickProblem(nick) ? null : nick;
+      createHeader: (input) => {
+        const box = createAccountBox({
+          loadAccount,
+          getNick: () => validNick(input.value),
+          defaultNick: DEFAULT_NICK,
+          onProfile: (profile) => {
+            useProfile(profile);
+            if (profile.nick !== DEFAULT_NICK) input.value = profile.nick;
           },
-          onProfile: ({ nick }) => {
-            input.value = nick;
-            writeStorage(localStorage, NICK_KEY, nick);
-          },
-        }),
+        });
+        input.addEventListener('input', box.showName);
+        return box.node;
+      },
     });
   }
 

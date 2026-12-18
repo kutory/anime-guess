@@ -4,7 +4,7 @@
 import { cleanNick, nickProblem } from '../online/lobby.js';
 import { element, smallButton } from './helpers.js';
 
-export function showNickScreen(root, { title, hint, nick, buttonText, problem = '', onSubmit, extraButtons, createExtra }) {
+export function showNickScreen(root, { title, hint, nick, buttonText, problem = '', onSubmit, extraButtons, createHeader }) {
   const form = element('form', 'panel');
   const label = element('label', 'nick-label', 'Ваш ник');
   const input = element('input', 'text-input');
@@ -24,8 +24,8 @@ export function showNickScreen(root, { title, hint, nick, buttonText, problem = 
     button,
     ...extraButtons.map(({ text, onClick }) => smallButton(text, onClick)),
   );
-  // Дополнительный блок под кнопками. Получает поле ника.
-  if (createExtra) form.append(createExtra(input));
+  // Дополнительный блок над заголовком. Получает поле ника.
+  if (createHeader) form.prepend(createHeader(input));
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
     const cleaned = cleanNick(input.value);
