@@ -945,6 +945,226 @@ h2 {
   }
 }
 
+/* Сенсорный экран: кнопка вместо Пробела и набор ответа над клавиатурой.
+   На компьютере ничего из этого не действует. */
+@media (hover: none) and (pointer: coarse) {
+  .buzz-button {
+    flex: none;
+    width: 100%;
+    min-height: 68px;
+    border: 3px solid var(--color-paper);
+    background: var(--color-red);
+    box-shadow: 0 5px 0 var(--color-paper);
+    margin-bottom: 5px;
+    color: #fff;
+    font-family: var(--font-title);
+    font-size: 1.6rem;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .buzz-button:active:enabled {
+    box-shadow: 0 1px 0 var(--color-paper);
+    transform: translateY(4px);
+  }
+
+  .buzz-button:disabled {
+    border-color: var(--color-gray);
+    background: var(--color-surface);
+    box-shadow: none;
+    color: var(--color-gray);
+  }
+
+  .small-button {
+    min-height: 44px;
+  }
+
+  /* Набор ответа: всё умещается в часть экрана над клавиатурой. */
+  .game.is-typing {
+    position: fixed;
+    top: 0;
+    right: 0;
+    left: 0;
+    z-index: 20;
+    height: 100dvh;
+    padding: 8px 10px;
+    overflow: hidden;
+    background: var(--color-bg);
+  }
+
+  .is-typing .game-main {
+    gap: 8px;
+  }
+
+  .is-typing .score-panel,
+  .is-typing .top,
+  .is-typing .answer-banner,
+  .is-typing .reveal,
+  .is-typing .buzz-button {
+    display: none;
+  }
+
+  .is-typing .status {
+    order: -2;
+    font-size: 1rem;
+  }
+
+  .is-typing .answer {
+    order: -1;
+    flex: none;
+    height: auto;
+    padding: 3px;
+  }
+
+  .is-typing .cards {
+    grid-template: minmax(0, 1fr) / repeat(4, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .is-typing .cards.is-single {
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  }
+
+  .is-typing .cards.is-dimmed .card {
+    opacity: 1;
+  }
+
+  .is-typing .card-title {
+    justify-content: center;
+    padding: 2px;
+  }
+
+  .is-typing .card-title span:first-child {
+    display: none;
+  }
+}
+
+/* Телефон в руке: плашка и таблица поменьше, чтобы всё входило по высоте. */
+@media (hover: none) and (pointer: coarse) and (max-width: 560px) {
+  .answer-banner {
+    min-height: 44px;
+    padding: 4px 8px;
+    font-size: 1.1rem;
+  }
+
+  .status {
+    font-size: 1rem;
+  }
+
+  .reveal {
+    font-size: 1rem;
+  }
+
+  .round-label {
+    white-space: nowrap;
+  }
+
+  /* Меню, лобби и итоги плотнее, чтобы входили в экран без прокрутки. */
+  #app:has(> .panel:only-child) {
+    padding: 6px 4px;
+  }
+
+  #app > .panel {
+    gap: 8px;
+    padding: 10px 8px;
+  }
+
+  .panel h1 {
+    font-size: 1.4rem;
+  }
+
+  .panel h2 {
+    font-size: 1rem;
+  }
+
+  .link-row {
+    flex-wrap: nowrap;
+    gap: 8px;
+  }
+
+  .link-row .text-input {
+    flex-basis: 0;
+  }
+
+  .player-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .player-row {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 2px 6px;
+    padding: 4px 6px;
+    box-shadow: 2px 2px 0 #000;
+    font-size: 0.85rem;
+  }
+
+  .avatar {
+    width: 24px;
+    height: 24px;
+    font-size: 0.75rem;
+  }
+
+  .player-state,
+  .player-row .player-state.muted {
+    padding: 0 6px;
+    font-size: 0.7rem;
+  }
+
+  .round-choice {
+    gap: 8px;
+  }
+
+  .round-choice legend {
+    margin-bottom: 4px;
+    font-size: 0.85rem;
+  }
+
+  .round-option span {
+    height: 44px;
+  }
+
+  .filters {
+    gap: 6px;
+  }
+
+  .round-choice.is-wide {
+    gap: 6px;
+  }
+
+  .round-choice.is-wide span {
+    min-width: 58px;
+    height: 40px;
+    padding: 0 8px;
+    font-size: 0.8rem;
+  }
+
+  .main-button {
+    padding: 10px 28px;
+  }
+
+  .button-row {
+    gap: 8px;
+  }
+
+  .button-row .small-button {
+    padding: 6px 10px;
+    font-size: 0.85rem;
+  }
+
+  .score-table {
+    border-spacing: 0 4px;
+    font-size: 1rem;
+  }
+
+  .score-table td {
+    padding: 6px 10px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .card-image {
     animation: none;

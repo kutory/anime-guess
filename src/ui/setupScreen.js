@@ -3,7 +3,7 @@
 // extraButtons - дополнительные маленькие кнопки: [{ text, onClick }].
 import { animePool, chosenFilter, poolProblem } from '../game/filters.js';
 import { createFilterChoice } from './filterChoice.js';
-import { element, smallButton } from './helpers.js';
+import { element, isTouchScreen, smallButton } from './helpers.js';
 import { createRoundChoice } from './roundChoice.js';
 
 export function showSetupScreen(root, { rules, animeList, onStart, extraButtons }) {
@@ -46,7 +46,7 @@ export function showSetupScreen(root, { rules, animeList, onStart, extraButtons 
 
   form.append(
     element('h1', '', 'Игра на одном компьютере'),
-    element('p', 'muted', 'Карточки открываются от сложной к лёгкой. Узнали аниме — жмите ПРОБЕЛ.'),
+    element('p', 'muted', `Карточки открываются от сложной к лёгкой. Узнали аниме — ${isTouchScreen() ? 'нажмите кнопку' : 'жмите ПРОБЕЛ'}.`),
     rounds.node,
     filters.node,
     warning,

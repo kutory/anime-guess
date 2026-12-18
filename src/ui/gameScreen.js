@@ -6,7 +6,8 @@ import { createAnswerBox } from './answerBox.js';
 import { recentAnswers } from './answerFlash.js';
 import { countdownText } from './countdown.js';
 import { timerClipPath } from './timerBar.js';
-import { animeTitles, characterName, element, formatScore, setText } from './helpers.js';
+import { buzzState } from './buzzState.js';
+import { animeTitles, characterName, element, formatScore, isTouchScreen, setText } from './helpers.js';
 import { createScorePanel } from './scorePanel.js';
 import { createScoreTable } from './scoreTable.js';
 
@@ -22,7 +23,9 @@ const LEVEL_NAMES = {
 // awayIds - кто отключился, notice - важное сообщение, isPaused - игра стоит.
 // players - кто сидит за этим экраном: [{ id, name, keyName }]. Обычно один человек.
 // playerNames - имена всех игроков по id. search и onAnswer нужны полю ответа.
-export function createGameScreen(root, { rules, players, playerNames, search, onAnswer }) {
+// onPress(id игрока) - то же, что нажатие Пробела: для кнопки на сенсорном экране.
+export function createGameScreen(root, { rules, players, playerNames, search, onAnswer, onPress }) {
+  const touch = isTouchScreen();
   const roundLabel = element('p', 'round-label');
   const timerText = element('p', 'timer-text');
   const timerFill = element('div', 'timer-fill');
@@ -57,9 +60,23 @@ export function createGameScreen(root, { rules, players, playerNames, search, on
 
   const main = element('div', 'game-main');
   main.append(header, noticeLine, banner, grid, scoreboard, reveal, status, answerBox.node);
+
+  // Кнопка вместо Пробела. Только на сенсорном экране и когда за ним один игрок.
+  let buzzButton = null;
+  if (touch && players.length === 1) {
+    buzzButton = element('button', 'buzz-button', 'ОТВЕТИТЬ');
+    buzzButton.type = 'button';
+    buzzButton.addEventListener('click', () => {
+      // Поле открываем прямо в нажатии: иначе телефон не покажет клавиатуру.
+      setTyping(true);
+      answerBox.setOpen(true);
+      onPress(players[0].id);
+    });
+    main.append(buzzButton);
+  }
   // Отсчёт перед первым раундом: крупные 3, 2, 1, «Старт!» поверх всего экрана.
   const countdownNumber = element('strong', 'countdown-number');
-  const countdownCaption = element('p', 'countdown-caption', 'Приготовьтесь! Знаете аниме — жмите Пробел');
+  const countdownCaption = element('p', 'countdown-caption', `Приготовьтесь! Знаете аниме — жмите ${touch ? 'кнопку' : 'Пробел'}`);
   const countdown = element('div', 'countdown');
   countdown.append(countdownNumber, countdownCaption);
   countdown.hidden = true;
@@ -68,9 +85,20 @@ export function createGameScreen(root, { rules, players, playerNames, search, on
   layout.append(main, scorePanel.node, countdown);
   root.replaceChildren(layout);
 
+  // Пока на телефоне набирают ответ, игра занимает только то, что не закрыто клавиатурой:
+  // поле с подсказками сверху, под ним карточки в один ряд.
+  function setTyping(typing) {
+    layout.classList.toggle('is-typing', typing);
+    const view = typing ? window.visualViewport : null;
+    const top = view ? `${view.offsetTop}px` : '';
+    const height = view ? `${view.height}px` : '';
+    if (layout.style.top !== top) layout.style.top = top;
+    if (layout.style.height !== height) layout.style.height = height;
+  }
+
   let preloaded; // аниме, картинки которого уже загружаются
 
-  return function render(game, anime, now, { nextAnime, awayIds = [], notice = '', isPaused = false } = {}) {
+  return function render(game, anime, now, { nextAnime, awayIds = [], notice = '', isPaused = false, pressPending = false } = {}) {
     const { round } = game;
     if (anime !== preloaded) {
       preloaded = anime;
@@ -128,7 +156,14 @@ export function createGameScreen(root, { rules, players, playerNames, search, on
     }
 
     setText(status, isPaused ? 'Игра на паузе' : counting ? '' : statusText(game, players, playerNames, now));
-    answerBox.setOpen(players.some(({ id }) => id === round.answeringId));
+    const isAnswering = pressPending || players.some(({ id }) => id === round.answeringId);
+    setTyping(touch && isAnswering);
+    answerBox.setOpen(isAnswering);
+    if (buzzButton) {
+      const { hidden, enabled } = buzzState(game, players[0].id, { isPaused, pressPending });
+      buzzButton.hidden = hidden;
+      buzzButton.disabled = !enabled;
+    }
   };
 }
 

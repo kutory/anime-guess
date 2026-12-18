@@ -8,6 +8,7 @@ import { loadPlayed } from './game/history.js';
 import { createSearch } from './game/search.js';
 import { listenToBuzzer } from './ui/buzzer.js';
 import { createGameScreen } from './ui/gameScreen.js';
+import { isTouchScreen } from './ui/helpers.js';
 import { showResultScreen } from './ui/resultScreen.js';
 
 // connection - то, что вернул enterRoom. onOpen и onClose вызываются, когда экран
@@ -53,7 +54,7 @@ export function createOnlineGame(root, { rules, animeList, playerId, connection,
   }
 
   function openView({ id, playerNames }) {
-    const players = [{ id: playerId, name: playerNames[playerId], key: 'Space', keyName: 'ПРОБЕЛ' }];
+    const players = [{ id: playerId, name: playerNames[playerId], key: 'Space', keyName: isTouchScreen() ? 'кнопку' : 'ПРОБЕЛ' }];
     let game;
     let hostId;
     let frameId = null;
@@ -75,8 +76,12 @@ export function createOnlineGame(root, { rules, animeList, playerId, connection,
           answeredTurn = null;
         });
       },
+      onPress: press,
     });
-    const stopBuzzer = listenToBuzzer(players, () => {
+    const stopBuzzer = listenToBuzzer(players, press);
+
+    // Пробел на компьютере или кнопка «ОТВЕТИТЬ» на телефоне.
+    function press() {
       const shown = shownGame();
       const turn = turnKey(shown);
       if (isPaused() || !canPress(shown, playerId) || pressedTurn === turn) return;
@@ -84,7 +89,7 @@ export function createOnlineGame(root, { rules, animeList, playerId, connection,
       connection.press(turn, playerId).catch(() => {
         pressedTurn = null;
       });
-    });
+    }
 
     const isPaused = () => !isConnected || session.pausedAt() !== null || game.pausedAt !== null;
 
@@ -126,6 +131,8 @@ export function createOnlineGame(root, { rules, animeList, playerId, connection,
         awayIds: Object.keys(away),
         notice: noticeText(away, now),
         isPaused: isPaused(),
+        // Нажатие отправлено, а кто отвечает, ещё не известно.
+        pressPending: !isPaused() && shown.round.phase === 'cards' && pressedTurn === turnKey(shown),
       });
     }
     function frame() {

@@ -8,11 +8,12 @@ import { createSearch } from './game/search.js';
 import { startOnlineFlow } from './onlineFlow.js';
 import { listenToBuzzer } from './ui/buzzer.js';
 import { createGameScreen } from './ui/gameScreen.js';
+import { isTouchScreen } from './ui/helpers.js';
 import { showResultScreen } from './ui/resultScreen.js';
 import { showSetupScreen } from './ui/setupScreen.js';
 
 // Игра на одном компьютере. Игра по сети лежит в onlineFlow.js и onlineGame.js.
-const SOLO_PLAYERS = [{ id: 'me', name: 'Вы', key: 'Space', keyName: 'ПРОБЕЛ' }];
+const SOLO_PLAYERS = [{ id: 'me', name: 'Вы', key: 'Space', keyName: isTouchScreen() ? 'кнопку' : 'ПРОБЕЛ' }];
 
 const root = document.querySelector('#app');
 
@@ -58,6 +59,9 @@ function playGame(animeList, players, startingGame) {
   const animeById = new Map(animeList.map((anime) => [anime.id, anime]));
   const playerNames = Object.fromEntries(players.map(({ id, name }) => [id, name]));
   let game = startingGame;
+  const press = (playerId) => {
+    game = pressGameBuzzer(game, playerId, Date.now());
+  };
   const render = createGameScreen(root, {
     rules: classicRules,
     players,
@@ -66,11 +70,10 @@ function playGame(animeList, players, startingGame) {
     onAnswer: (animeId) => {
       game = submitGameAnswer(game, game.round.answeringId, animeId, Date.now());
     },
+    onPress: press,
   });
 
-  const stopBuzzer = listenToBuzzer(players, (playerId) => {
-    game = pressGameBuzzer(game, playerId, Date.now());
-  });
+  const stopBuzzer = listenToBuzzer(players, press);
 
   function frame() {
     const now = Date.now();
